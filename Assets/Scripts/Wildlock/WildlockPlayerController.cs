@@ -65,6 +65,7 @@ namespace Wildlock
         private float _aimFaceTimer;
         private float _smoothedAnimSpeed;
         private float _rotationVelocity;
+        private float _interactScanTimer;
         private Vector3 _smoothedCamPivotPos;
         private bool _camPivotInitialized;
         private Vector3 _spawnPosition;
@@ -424,6 +425,10 @@ namespace Wildlock
 
         private void ScanForInteractable()
         {
+            _interactScanTimer -= Time.deltaTime;
+            if (_interactScanTimer > 0f) return;
+            _interactScanTimer = 0.08f;
+
             HoveredInteractable = null;
             Camera cam = Camera.main;
 
@@ -431,7 +436,7 @@ namespace Wildlock
             if (cam != null)
             {
                 Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-                if (Physics.Raycast(ray, out RaycastHit hit, 6.5f))
+                if (Physics.Raycast(ray, out RaycastHit hit, 6.5f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     IWildlockInteractable interactable = hit.collider.GetComponentInParent<IWildlockInteractable>();
                     if (interactable != null)
@@ -443,7 +448,7 @@ namespace Wildlock
             }
 
             // 2) Fallback: check closest interactable within 4.2m of player
-            Collider[] nearby = Physics.OverlapSphere(transform.position + Vector3.up * 0.9f, 4.2f);
+            Collider[] nearby = Physics.OverlapSphere(transform.position + Vector3.up * 0.9f, 4.2f, ~0, QueryTriggerInteraction.Ignore);
             float bestDist = 999f;
             foreach (Collider col in nearby)
             {

@@ -10,6 +10,8 @@ namespace Wildlock
     {
         private static Material _cachedParticleMaterial;
         private static Texture2D _softGlowTexture;
+        private static readonly System.Collections.Generic.Dictionary<SoundType, AudioClip> _clipCache =
+            new System.Collections.Generic.Dictionary<SoundType, AudioClip>();
 
         private static Texture2D GetSoftGlowTexture()
         {
@@ -61,7 +63,11 @@ namespace Wildlock
 
         public static void PlaySoundAt(Vector3 position, SoundType type, float volume = 0.7f)
         {
-            AudioClip clip = CreateClip(type);
+            if (!_clipCache.TryGetValue(type, out AudioClip clip) || clip == null)
+            {
+                clip = CreateClip(type);
+                if (clip != null) _clipCache[type] = clip;
+            }
             if (clip == null) return;
 
             GameObject tempGo = new GameObject("TempAudio_" + type);

@@ -12,6 +12,9 @@ namespace Wildlock.Story
         public string promptLabel = "Enter Silver Horseshoe Saloon";
         public Transform destination;
         public float interactRadius = 3.6f;
+        public bool useBoundsZone;
+        public Vector3 zoneCenter;
+        public Vector3 zoneSize = new Vector3(12f, 8f, 12f);
         public AudioClip doorSfxClip;
 
         [Header("Updated Player Arena Bounds Upon Entry")]
@@ -35,7 +38,19 @@ namespace Wildlock.Story
             WildlockPlayerController pc = WildlockPlayerController.Instance;
             if (pc == null || destination == null) return;
 
-            float dist = Vector3.Distance(pc.transform.position, transform.position);
+            float dist;
+            if (useBoundsZone)
+            {
+                Bounds b = new Bounds(zoneCenter, zoneSize);
+                Vector3 flatPlayer = new Vector3(pc.transform.position.x, zoneCenter.y, pc.transform.position.z);
+                Vector3 closest = b.ClosestPoint(flatPlayer);
+                dist = Vector3.Distance(flatPlayer, closest);
+            }
+            else
+            {
+                dist = Vector3.Distance(pc.transform.position, transform.position);
+            }
+
             if (dist <= interactRadius && !NarrativeTrigger.HasActivePrompt)
             {
                 InteractionPromptView.ShowPrompt(promptLabel);
@@ -93,6 +108,7 @@ namespace Wildlock.Story
             if (cc != null) cc.enabled = false;
             pc.transform.SetPositionAndRotation(destination.position, destination.rotation);
             if (cc != null) cc.enabled = true;
+            pc.SnapCameraFollowTarget();
         }
     }
 }

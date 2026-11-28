@@ -234,6 +234,8 @@ namespace Wildlock.Editor
                 mdc.baseFireIntensity = 6.5f;
             }
 
+            DisableNonDirectionalShadows();
+
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, menuPath);
         }
@@ -249,16 +251,31 @@ namespace Wildlock.Editor
             GameObject envRoot = GameObject.Find("EnvironmentalClues_L1") ?? new GameObject("EnvironmentalDressing_L1");
             ApplyWesternGroundAndPerimeter(envRoot.transform);
 
-            // Spawn Silas Hollis visibly behind the Silver Horseshoe Saloon bar counter
+            // Spawn Silas Hollis visibly inside the enclosed Silver Horseshoe Saloon at SilasStandPoint
             GameObject saloonInt = GameObject.Find("SilverHorseshoe_SaloonInterior");
             if (saloonInt != null && GameObject.Find("NPC_SilasHollis_L1") == null)
             {
-                SpawnAnimatedHumanoid(saloonInt.transform, "NPC_SilasHollis_L1",
+                GameObject marker = GameObject.Find("SilasStandPoint");
+                Vector3 silasPos = marker != null ? marker.transform.position : new Vector3(120f, 0f, 2.0f);
+                float silasYaw = marker != null ? marker.transform.eulerAngles.y : 180f;
+
+                GameObject silasNpc = SpawnAnimatedHumanoid(saloonInt.transform, "NPC_SilasHollis_L1",
                     "Assets/UnityTechnologies/Adam Character Pack/Lu/Lu.FBX",
-                    new Vector3(120f, 0f, 4.55f), 180f, gunslingerCtrl, equipRevolver: false);
+                    silasPos, silasYaw, gunslingerCtrl, equipRevolver: false);
+
+                GameObject silasLightGo = new GameObject("SilasOverheadLight");
+                silasLightGo.transform.SetParent(silasNpc.transform, false);
+                silasLightGo.transform.localPosition = new Vector3(0f, 2.4f, 0.3f);
+                Light sl = silasLightGo.AddComponent<Light>();
+                sl.type = LightType.Point;
+                sl.color = new Color(1f, 0.80f, 0.45f);
+                sl.intensity = 5.0f;
+                sl.range = 8.0f;
+                sl.shadows = LightShadows.None;
             }
 
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
+            DisableNonDirectionalShadows();
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l1Path);
@@ -305,6 +322,7 @@ namespace Wildlock.Editor
             }
 
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
+            DisableNonDirectionalShadows();
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l2Path);
@@ -403,6 +421,7 @@ namespace Wildlock.Editor
             }
 
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
+            DisableNonDirectionalShadows();
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l3Path);
@@ -515,6 +534,7 @@ namespace Wildlock.Editor
             if (av != null) anim.avatar = av;
             if (ctrl != null) anim.runtimeAnimatorController = ctrl;
             anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             if (inst.GetComponent<WildlockAnimationEventReceiver>() == null) inst.AddComponent<WildlockAnimationEventReceiver>();
 
             if (equipRevolver) AttachRevolverToRightHand(anim);
@@ -530,6 +550,7 @@ namespace Wildlock.Editor
             {
                 anim.runtimeAnimatorController = ctrl;
                 anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             }
             if (anim.GetComponent<WildlockAnimationEventReceiver>() == null)
             {
@@ -647,15 +668,27 @@ namespace Wildlock.Editor
             PlaceProp("Assets/TerrainSampleAssets/Prefabs/GrassDry_B.prefab", perim.transform, "RimGrass_2", new Vector3(-115f, 0f, 14f), 35f, 0.9f);
         }
 
+        private static void DisableNonDirectionalShadows()
+        {
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (l != null && l.type != LightType.Directional)
+                {
+                    l.shadows = LightShadows.None;
+                }
+            }
+        }
+
         private static GameObject PlaceProp(string assetPath, Transform parent, string name,
             Vector3 pos, float rotY, float targetHeight, string texFolder = null)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
             if (prefab == null) return null;
 
+            Quaternion baseRot = prefab.transform.localRotation;
             GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             inst.name = name;
-            inst.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, rotY, 0f));
+            inst.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, rotY, 0f) * baseRot);
 
             Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             UpgradeRenderersToUrp(inst, urp, texFolder);

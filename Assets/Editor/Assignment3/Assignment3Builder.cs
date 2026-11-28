@@ -959,6 +959,7 @@ namespace Wildlock.Editor
             l.color = col;
             l.intensity = intensity;
             l.range = range;
+            l.shadows = LightShadows.None;
             return l;
         }
 
@@ -1072,19 +1073,19 @@ namespace Wildlock.Editor
                         if (clips[i].loopTime != shouldLoop ||
                             clips[i].loopPose != shouldLoop ||
                             !clips[i].lockRootRotation ||
-                            clips[i].keepOriginalOrientation ||
+                            !clips[i].keepOriginalOrientation ||
                             !clips[i].lockRootHeightY ||
-                            clips[i].keepOriginalPositionY ||
+                            !clips[i].keepOriginalPositionY ||
                             clips[i].lockRootPositionXZ ||
                             clips[i].keepOriginalPositionXZ)
                         {
                             clips[i].loopTime = shouldLoop;
                             clips[i].loopPose = shouldLoop;
                             clips[i].lockRootRotation = true;
-                            clips[i].keepOriginalOrientation = false;
+                            clips[i].keepOriginalOrientation = true;
                             clips[i].lockRootHeightY = true;
-                            clips[i].keepOriginalPositionY = false;
-                            // Keep XZ translation in Root Motion (NOT baked into pose) so applyRootMotion=false strips it
+                            // CRITICAL: preserve original feet-on-ground Y height instead of sinking hips to Y=0
+                            clips[i].keepOriginalPositionY = true;
                             clips[i].lockRootPositionXZ = false;
                             clips[i].keepOriginalPositionXZ = false;
                             dirty = true;
@@ -1096,19 +1097,23 @@ namespace Wildlock.Editor
                 if (dirty) mi.SaveAndReimport();
             }
 
-            AnimationClip idleSrc = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Idle.fbx")
-                ?? LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Stand--Idle.anim.fbx");
-            AnimationClip walkSrc = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Walk.fbx")
-                ?? LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Walk_N.anim.fbx");
-            AnimationClip runSrc = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Run.fbx")
-                ?? LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Run_N.anim.fbx");
+            // Clean up any stale cloned .anim assets from earlier builds
+            string legacyAnimDir = GenA3Dir + "/Animations";
+            if (AssetDatabase.IsValidFolder(legacyAnimDir)) AssetDatabase.DeleteAsset(legacyAnimDir);
+
+            // Base Layer uses Unity StarterAssets native in-place locomotion (feet flush at Y=0, zero XZ slide)
+            AnimationClip idleClip = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Stand--Idle.anim.fbx")
+                ?? LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Idle.fbx");
+            AnimationClip walkClip = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Walk_N.anim.fbx")
+                ?? LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Walk.fbx");
+            AnimationClip runClip = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Run_N.anim.fbx")
+                ?? LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Run.fbx");
+
+            // Upper-body combat overlay uses Mixamo handgun animations masked away from legs/root
+            AnimationClip pistolIdleClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Idle.fbx");
             AnimationClip shootClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Shooting Pistol.fbx")
                 ?? LoadFirstClip("Assets/Art/Animations/Mixamo/Shooting.fbx");
             AnimationClip reloadClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Reloading.fbx");
-
-            AnimationClip idleClip = CreateInPlaceClipAsset(idleSrc, "Pistol_Idle_InPlace", true);
-            AnimationClip walkClip = CreateInPlaceClipAsset(walkSrc, "Pistol_Walk_InPlace", true);
-            AnimationClip runClip = CreateInPlaceClipAsset(runSrc, "Pistol_Run_InPlace", true);
 
             AnimationClip jumpStart = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Jump--Jump.anim.fbx");
             AnimationClip inAir = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Jump--InAir.anim.fbx");
@@ -1138,7 +1143,7 @@ namespace Wildlock.Editor
             moveTree.blendParameter = "Speed";
             moveTree.useAutomaticThresholds = false;
             moveTree.AddChild(idleClip, 0f);
-            moveTree.AddChild(walkClip, 3.6f);
+            moveTree.AddChild(walkClip, 3.8f);
             moveTree.AddChild(runClip, 7.2f);
             moveState.speedParameterActive = true;
             moveState.speedParameter = "MotionSpeed";
@@ -1179,8 +1184,8 @@ namespace Wildlock.Editor
                 landToMove.duration = 0.14f;
             }
 
-            // UpperBody Combat Override Layer (Shoot + Reload overlays upper body cleanly while legs keep walking/running)
-            if (shootClip != null || reloadClip != null)
+            // UpperBody Combat Override Layer (Pistol Idle + Shoot + Reload masked strictly away from Root & Legs)
+            if (pistolIdleClip != null || shootClip != null || reloadClip != null)
             {
                 AvatarMask upperMask = new AvatarMask();
                 upperMask.name = "UpperBodyCombatMask";
@@ -1199,8 +1204,9 @@ namespace Wildlock.Editor
                 AnimatorStateMachine upperSm = new AnimatorStateMachine { name = "UpperBody Combat", hideFlags = HideFlags.HideInHierarchy };
                 AssetDatabase.AddObjectToAsset(upperSm, ctrl);
 
-                AnimatorState emptyUpper = upperSm.AddState("IdleEmpty");
-                upperSm.defaultState = emptyUpper;
+                AnimatorState upperIdle = upperSm.AddState(pistolIdleClip != null ? "PistolIdle" : "IdleEmpty");
+                if (pistolIdleClip != null) upperIdle.motion = pistolIdleClip;
+                upperSm.defaultState = upperIdle;
 
                 if (shootClip != null)
                 {
@@ -1213,7 +1219,7 @@ namespace Wildlock.Editor
                     anyShoot.canTransitionToSelf = true;
                     anyShoot.AddCondition(AnimatorConditionMode.If, 0f, "Shoot");
 
-                    AnimatorStateTransition shootDone = stShoot.AddTransition(emptyUpper);
+                    AnimatorStateTransition shootDone = stShoot.AddTransition(upperIdle);
                     shootDone.hasExitTime = true;
                     shootDone.exitTime = 0.88f;
                     shootDone.duration = 0.12f;
@@ -1230,7 +1236,7 @@ namespace Wildlock.Editor
                     anyReload.canTransitionToSelf = false;
                     anyReload.AddCondition(AnimatorConditionMode.If, 0f, "Reload");
 
-                    AnimatorStateTransition reloadDone = stReload.AddTransition(emptyUpper);
+                    AnimatorStateTransition reloadDone = stReload.AddTransition(upperIdle);
                     reloadDone.hasExitTime = true;
                     reloadDone.exitTime = 0.92f;
                     reloadDone.duration = 0.14f;
@@ -1240,7 +1246,7 @@ namespace Wildlock.Editor
                 {
                     name = "UpperBody Combat",
                     avatarMask = upperMask,
-                    defaultWeight = 1f,
+                    defaultWeight = 0.92f,
                     blendingMode = AnimatorLayerBlendingMode.Override,
                     stateMachine = upperSm
                 };
@@ -1262,57 +1268,6 @@ namespace Wildlock.Editor
                 if (o is AnimationClip c && !c.name.StartsWith("__preview__")) return c;
             }
             return null;
-        }
-
-        /// <summary>
-        /// Clones a Mixamo/FBX animation clip to an editable .anim asset under Assets/Wildlock_Generated/A3/Animations/
-        /// and explicitly zeroes horizontal RootT.x/z translation so walk/run clips always play cleanly in place.
-        /// </summary>
-        private static AnimationClip CreateInPlaceClipAsset(AnimationClip src, string assetName, bool loop)
-        {
-            if (src == null) return null;
-            string animDir = GenA3Dir + "/Animations";
-            if (!AssetDatabase.IsValidFolder(animDir)) AssetDatabase.CreateFolder(GenA3Dir, "Animations");
-            string path = $"{animDir}/{assetName}.anim";
-
-            AnimationClip copy = new AnimationClip();
-            EditorUtility.CopySerialized(src, copy);
-            copy.name = assetName;
-
-            float duration = Mathf.Max(0.01f, copy.length);
-            foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(copy))
-            {
-                bool isRootXZ = binding.propertyName == "RootT.x" || binding.propertyName == "RootT.z";
-                bool isHipsLocalXZ = (string.IsNullOrEmpty(binding.path) || binding.path.EndsWith("Hips")) &&
-                                     (binding.propertyName == "m_LocalPosition.x" || binding.propertyName == "m_LocalPosition.z");
-                if (isRootXZ || isHipsLocalXZ)
-                {
-                    AnimationUtility.SetEditorCurve(copy, binding, AnimationCurve.Constant(0f, duration, 0f));
-                }
-            }
-
-            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(copy);
-            settings.loopTime = loop;
-            settings.loopBlend = loop;
-            settings.loopBlendOrientation = true;
-            settings.loopBlendPositionY = true;
-            settings.loopBlendPositionXZ = true;
-            settings.keepOriginalOrientation = false;
-            settings.keepOriginalPositionY = false;
-            settings.keepOriginalPositionXZ = false;
-            AnimationUtility.SetAnimationClipSettings(copy, settings);
-
-            AnimationClip existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-            if (existing != null)
-            {
-                EditorUtility.CopySerialized(copy, existing);
-                EditorUtility.SetDirty(existing);
-                UnityEngine.Object.DestroyImmediate(copy);
-                return existing;
-            }
-
-            AssetDatabase.CreateAsset(copy, path);
-            return copy;
         }
 
         private static void AssignGunslingerControllerToPlayer(WildlockPlayerController pc, RuntimeAnimatorController ctrl)
@@ -1343,10 +1298,15 @@ namespace Wildlock.Editor
                 return null;
             }
 
+            // Preserve the imported FBX base orientation (e.g. -90 X for Blender Low Poly Wild West assets)
+            Quaternion baseRot = prefab.transform.localRotation;
+            Quaternion worldRot = Quaternion.Euler(0f, rotY, 0f)
+                                * (extraEuler.HasValue ? Quaternion.Euler(extraEuler.Value) : Quaternion.identity)
+                                * baseRot;
+
             GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             inst.name = name;
-            inst.transform.SetPositionAndRotation(groundPos,
-                Quaternion.Euler(extraEuler.HasValue ? extraEuler.Value + new Vector3(0f, rotY, 0f) : new Vector3(0f, rotY, 0f)));
+            inst.transform.SetPositionAndRotation(groundPos, worldRot);
 
             UpgradeRenderersToUrp(inst, texFolder);
 
@@ -1360,9 +1320,23 @@ namespace Wildlock.Editor
             {
                 float deltaY = groundPos.y - postBounds.min.y;
                 inst.transform.position += new Vector3(0f, deltaY, 0f);
-            }
+                postBounds.center += new Vector3(0f, deltaY, 0f);
 
-            if (addMeshColliders) AddMeshCollidersIfMissing(inst);
+                if (addMeshColliders)
+                {
+                    // Single fast O(1) BoxCollider instead of expensive non-convex high-poly MeshColliders
+                    foreach (Collider c in inst.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
+                    GameObject colGo = new GameObject("PropBoundsCollider");
+                    colGo.transform.SetParent(inst.transform, false);
+                    colGo.transform.SetPositionAndRotation(postBounds.center, Quaternion.identity);
+                    BoxCollider bc = colGo.AddComponent<BoxCollider>();
+                    Vector3 s = inst.transform.lossyScale;
+                    bc.size = new Vector3(
+                        postBounds.size.x / Mathf.Max(0.001f, Mathf.Abs(s.x)),
+                        postBounds.size.y / Mathf.Max(0.001f, Mathf.Abs(s.y)),
+                        postBounds.size.z / Mathf.Max(0.001f, Mathf.Abs(s.z)));
+                }
+            }
             return inst;
         }
 
@@ -1468,7 +1442,10 @@ namespace Wildlock.Editor
             {
                 if (mf == null || mf.sharedMesh == null) continue;
                 string ln = mf.gameObject.name.ToLowerInvariant();
-                if (ln.Contains("web") || ln.Contains("plane") || ln.Contains("bottle") || ln.Contains("glass")) continue;
+                bool isWalkableOrWall = ln.Contains("ground") || ln.Contains("platform") || ln.Contains("ramp") ||
+                                        ln.Contains("stairs") || ln.Contains("planks") || ln.Contains("wall_caves") ||
+                                        ln.Contains("wall_mines") || ln.Contains("panel_wood");
+                if (!isWalkableOrWall) continue;
                 if (mf.GetComponent<Collider>() == null)
                 {
                     mf.gameObject.AddComponent<MeshCollider>();
@@ -1492,28 +1469,29 @@ namespace Wildlock.Editor
         {
             const string WT = "Assets/Art/Environments/WesternTown/Low Poly Wild West";
             const string MP = "Assets/Art/Environments/MineProps/FBX";
+            const string LOAF = "Assets/LoafbrrAssets/MInesAndCaveSet/prefabs";
 
             string scenePath = $"{ScenesDir}/Level1_SilverHorseshoe.unity";
             Scene scene = OpenFreshLevelCopy(scenePath);
             InstantiateStoryUI(uiPrefab);
 
-            // Remove old placeholder saloon, primitive arena mechanics, boss Lu, duplicate Adam, and capsules
-            string[] removeInL1 =
-            {
+            // Destroy placeholder SampleScene town/arena objects & A2 combat bots so Chapter 1 street is clean
+            DestroySceneObjectsByName(scene,
                 "saloon_marmoset",
+                "Wildlock_2v2_AdamPack_NPCs",
+                "Outlaw_Guard (Enemy Enforcer)",
                 "Outlaw_Lu (Mine Cart Boss)",
                 "Sheriff_Adam (Duo Partner)",
                 "Interactive_Arena_Mechanics",
-                "player",
-                "player (1)",
-                "player (2)",
-                "player (3)"
-            };
-            foreach (string rmName in removeInL1)
-            {
-                GameObject rmGo = GameObject.Find(rmName);
-                if (rmGo != null) UnityEngine.Object.DestroyImmediate(rmGo);
-            }
+                "Water Tower Water Tanker",
+                "barrels", "barrels (1)",
+                "boxes", "boxes (1)",
+                "lpcarriage2",
+                "mine",
+                "reg gem",
+                "Sign_final_attempt",
+                "source", "source (1)",
+                "player", "player (1)", "player (2)", "player (3)");
 
             WildlockGameManager gm = UnityEngine.Object.FindAnyObjectByType<WildlockGameManager>();
             if (gm != null)
@@ -1550,85 +1528,171 @@ namespace Wildlock.Editor
             dir.levelAmbienceClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_Wind.mp3");
             dir.ambienceVolume = 0.28f;
 
-            // Real Western Saloon Exterior on Main Street (-112.5, 0, -21.5)
+            // Real Western Saloon Exterior on Main Street. Door zone, exit spawn & porch props are derived
+            // from the measured building bounds so the player can never be teleported inside its colliders.
             GameObject saloonExtRoot = new GameObject("SilverHorseshoe_SaloonExterior");
             saloonExtRoot.transform.SetParent(storyRoot.transform, false);
-            PlaceFbxNormalized("Assets/Art/Environments/Saloon/source/WesternSaloon.fbx", saloonExtRoot.transform,
+            GameObject saloonBuilding = PlaceFbxNormalized("Assets/Art/Environments/Saloon/source/WesternSaloon.fbx", saloonExtRoot.transform,
                 "WesternSaloon_Building", new Vector3(-112.5f, 0f, -22.5f), 0f, 8.2f, "Assets/Art/Environments/Saloon/textures");
-            PlaceFbxNormalized("Assets/Art/Environments/SaloonDoors/source/doors.fbx", saloonExtRoot.transform,
-                "SaloonSwingingDoors", new Vector3(-112.5f, 0.1f, -17.2f), 0f, 2.3f, "Assets/Art/Environments/SaloonDoors/textures", addMeshColliders: false);
-            PlaceFbxNormalized($"{WT}/Modular/Signs/Saloon Sign A.fbx", saloonExtRoot.transform, "SaloonSign", new Vector3(-112.5f, 3.8f, -17.0f), 0f, 1.3f, null, false);
-            PlaceFbxNormalized($"{WT}/Clutter/Hitching Post.fbx", saloonExtRoot.transform, "SaloonHitchingPost", new Vector3(-116.5f, 0f, -15.4f), 0f, 1.15f);
-            PlaceFbxNormalized($"{WT}/Clutter/Trough A.fbx", saloonExtRoot.transform, "SaloonTrough", new Vector3(-108.5f, 0f, -15.4f), 0f, 0.75f);
-            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", new Vector3(-115.2f, 0f, -16.8f), 15f, 1.0f);
-            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonExtRoot.transform, "SaloonPorchLantern", new Vector3(-110.2f, 2.3f, -16.8f), 0f, 0.45f, null, false);
-            CreatePointLight(saloonExtRoot.transform, "SaloonPorchWarmGlow", new Vector3(-112.5f, 2.5f, -15.6f), new Color(1f, 0.72f, 0.30f), 6f, 10f);
 
-            // Furnished Walkable Saloon Interior at (120, 0, 0) linked via SaloonDoorTeleporter
+            Bounds extB = new Bounds(new Vector3(-112.5f, 4f, -22.5f), new Vector3(12f, 8f, 12f));
+            if (saloonBuilding != null && TryComputeRendererBounds(saloonBuilding, out Bounds measuredExt)) extB = measuredExt;
+
+            // Front of the saloon = side facing the main street (where the street rubies spawn)
+            Vector3 streetPt = new Vector3(-126f, 0f, -8f);
+            Vector3 frontEdge = extB.ClosestPoint(new Vector3(streetPt.x, extB.center.y, streetPt.z));
+            frontEdge.y = 0f;
+            Vector3 outDir = new Vector3(streetPt.x - frontEdge.x, 0f, streetPt.z - frontEdge.z);
+            outDir = outDir.sqrMagnitude > 0.01f ? outDir.normalized : Vector3.forward;
+            Vector3 sideDir = Vector3.Cross(Vector3.up, outDir);
+            float frontYaw = Quaternion.LookRotation(outDir, Vector3.up).eulerAngles.y;
+
+            Vector3 exitSpot = frontEdge + outDir * 2.6f;
+            exitSpot.x = Mathf.Clamp(exitSpot.x, -152.5f, -98.5f);
+            exitSpot.z = Mathf.Clamp(exitSpot.z, -37.5f, 17.0f);
+            exitSpot = SnapToGround(exitSpot, 0.1f);
+
+            PlaceFbxNormalized("Assets/Art/Environments/SaloonDoors/source/doors.fbx", saloonExtRoot.transform,
+                "SaloonSwingingDoors", frontEdge + outDir * 0.15f, frontYaw, 2.3f, "Assets/Art/Environments/SaloonDoors/textures", addMeshColliders: false);
+            PlaceFbxNormalized($"{WT}/Modular/Signs/Saloon Sign A.fbx", saloonExtRoot.transform, "SaloonSign", frontEdge + outDir * 0.3f + Vector3.up * 3.8f, frontYaw, 1.3f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Hitching Post.fbx", saloonExtRoot.transform, "SaloonHitchingPost", frontEdge + outDir * 1.8f - sideDir * 4.2f, frontYaw, 1.15f);
+            PlaceFbxNormalized($"{WT}/Clutter/Trough A.fbx", saloonExtRoot.transform, "SaloonTrough", frontEdge + outDir * 1.8f + sideDir * 4.2f, frontYaw, 0.75f);
+            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", frontEdge + outDir * 0.9f - sideDir * 2.6f, 15f, 1.0f);
+            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonExtRoot.transform, "SaloonPorchLantern", frontEdge + outDir * 0.4f + sideDir * 2.2f + Vector3.up * 2.3f, 0f, 0.45f, null, false);
+            CreatePointLight(saloonExtRoot.transform, "SaloonPorchWarmGlow", frontEdge + outDir * 1.2f + Vector3.up * 2.5f, new Color(1f, 0.72f, 0.30f), 6f, 10f);
+
+            // Never spawn the player inside the saloon footprint
+            if (pc != null)
+            {
+                Bounds keepOut = extB;
+                keepOut.Expand(new Vector3(1.0f, 0f, 1.0f));
+                Vector3 pp = pc.transform.position;
+                if (keepOut.Contains(new Vector3(pp.x, extB.center.y, pp.z)))
+                {
+                    pc.transform.SetPositionAndRotation(exitSpot + Vector3.up * 0.05f, Quaternion.Euler(0f, frontYaw, 0f));
+                }
+            }
+
+            // Fully enclosed, walkable Saloon Interior at (120, 0, 0) linked via SaloonDoorTeleporter
             Vector3 intOrigin = new Vector3(120f, 0f, 0f);
             GameObject saloonIntRoot = new GameObject("SilverHorseshoe_SaloonInterior");
             saloonIntRoot.transform.SetParent(storyRoot.transform, false);
-            PlaceFbxNormalized("Assets/Art/Environments/SaloonInterior/source/SketchFabRenderSaloon.fbx", saloonIntRoot.transform,
-                "SaloonInteriorRoom", intOrigin, 0f, 5.8f, "Assets/Art/Environments/SaloonInterior/textures", addMeshColliders: false);
+            GameObject saloonRoom = PlaceFbxNormalized("Assets/Art/Environments/SaloonInterior/source/SketchFabRenderSaloon.fbx", saloonIntRoot.transform,
+                "SaloonInteriorRoom", intOrigin, 0f, 5.8f, "Assets/Art/Environments/SaloonInterior/textures", addMeshColliders: true);
 
-            // Walkable floor + perimeter bounds colliders inside Saloon Interior
-            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorFloorCollider", intOrigin + new Vector3(0f, -0.5f, 0f), new Vector3(26f, 1f, 26f));
-            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallN", intOrigin + new Vector3(0f, 3f, 8.5f), new Vector3(26f, 6f, 1f));
-            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallS", intOrigin + new Vector3(0f, 3f, -7.5f), new Vector3(26f, 6f, 1f));
-            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallW", intOrigin + new Vector3(-10f, 3f, 0f), new Vector3(1f, 6f, 20f));
-            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallE", intOrigin + new Vector3(10f, 3f, 0f), new Vector3(1f, 6f, 20f));
+            Bounds roomB = new Bounds(intOrigin + Vector3.up * 2.9f, new Vector3(16f, 5.8f, 14f));
+            float floorY = 0f;
+            float ceilY = 4.4f;
+            if (saloonRoom != null && TryComputeRendererBounds(saloonRoom, out Bounds fullRoomB))
+            {
+                floorY = fullRoomB.min.y;
+                ceilY = floorY + Mathf.Clamp(fullRoomB.size.y * 0.78f, 3.2f, 4.6f);
 
-            // Bar counter, tables, chairs, bottles, carpet & warm chandeliers inside Saloon Interior
-            PlaceFbxNormalized($"{WT}/Miscellaneous/Bar.fbx", saloonIntRoot.transform, "SaloonBarCounter", intOrigin + new Vector3(0f, 0f, 3.6f), 0f, 1.15f);
-            PlaceFbxNormalized($"{WT}/Clutter/Carpet.fbx", saloonIntRoot.transform, "SaloonCarpet", intOrigin + new Vector3(0f, 0.02f, -0.6f), 0f, 0.05f, null, false);
-            PlaceFbxNormalized($"{WT}/Clutter/Table A.fbx", saloonIntRoot.transform, "SaloonTable1", intOrigin + new Vector3(-4.2f, 0f, -1.2f), 20f, 0.85f);
-            PlaceFbxNormalized($"{WT}/Clutter/Chair.fbx", saloonIntRoot.transform, "SaloonChair1", intOrigin + new Vector3(-5.1f, 0f, -1.0f), 75f, 0.95f);
-            PlaceFbxNormalized($"{WT}/Clutter/Chair.fbx", saloonIntRoot.transform, "SaloonChair2", intOrigin + new Vector3(-3.3f, 0f, -1.3f), -105f, 0.95f);
-            PlaceFbxNormalized($"{WT}/Clutter/Table B.fbx", saloonIntRoot.transform, "SaloonTable2", intOrigin + new Vector3(4.2f, 0f, -1.0f), -15f, 0.85f);
-            PlaceFbxNormalized($"{WT}/Clutter/Chair.fbx", saloonIntRoot.transform, "SaloonChair3", intOrigin + new Vector3(3.3f, 0f, -1.0f), 90f, 0.95f);
-            PlaceFbxNormalized($"{WT}/Clutter/Bottle A.fbx", saloonIntRoot.transform, "BarBottle1", intOrigin + new Vector3(-0.7f, 1.15f, 3.5f), 0f, 0.35f, null, false);
-            PlaceFbxNormalized($"{WT}/Clutter/Bottle B.fbx", saloonIntRoot.transform, "BarBottle2", intOrigin + new Vector3(0.4f, 1.15f, 3.55f), 15f, 0.35f, null, false);
-            PlaceFbxNormalized($"{WT}/Clutter/Bottle C.fbx", saloonIntRoot.transform, "BarBottle3", intOrigin + new Vector3(0.9f, 1.15f, 3.45f), -20f, 0.35f, null, false);
-            CreatePointLight(saloonIntRoot.transform, "SaloonChandelierWarm1", intOrigin + new Vector3(0f, 4.2f, 0f), new Color(1f, 0.70f, 0.28f), 12f, 18f);
-            CreatePointLight(saloonIntRoot.transform, "SaloonBarLampGlow", intOrigin + new Vector3(0f, 2.4f, 3.6f), new Color(1f, 0.78f, 0.38f), 7f, 12f);
+                // Hide the torn Sketchfab cutaway roof scraps floating above wall height and measure the real room footprint
+                bool hasRoom = false;
+                foreach (Renderer r in saloonRoom.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null) continue;
+                    if (r.bounds.min.y > ceilY - 0.1f)
+                    {
+                        r.enabled = false;
+                        Collider c = r.GetComponent<Collider>();
+                        if (c != null) UnityEngine.Object.DestroyImmediate(c);
+                        continue;
+                    }
+                    // Double-sided so no single-sided wall polygon disappears from inside
+                    foreach (Material m in r.sharedMaterials)
+                    {
+                        if (m != null && m.HasProperty("_Cull")) { m.SetFloat("_Cull", 0f); EditorUtility.SetDirty(m); }
+                    }
+                    if (!hasRoom) { roomB = r.bounds; hasRoom = true; }
+                    else roomB.Encapsulate(r.bounds);
+                }
+            }
+
+            float minX = roomB.min.x, maxX = roomB.max.x, minZ = roomB.min.z, maxZ = roomB.max.z;
+            float roomW = maxX - minX, roomD = maxZ - minZ, wallH = ceilY - floorY;
+            float midX = (minX + maxX) * 0.5f, midZ = (minZ + maxZ) * 0.5f;
+
+            Shader shellShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            const string SIT = "Assets/Art/Environments/SaloonInterior/textures/";
+            Material shellWall = GetOrCreateTexturedMat("SaloonShell_Wall", shellShader, new Color(0.62f, 0.46f, 0.32f),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(SIT + "WallTextures1024_Diff.png"), null, 0f, 0.2f);
+            Material shellWood = GetOrCreateTexturedMat("SaloonShell_Wood", shellShader, new Color(0.55f, 0.38f, 0.24f),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(SIT + "WoodGrain_Diff.png"), null, 0f, 0.2f);
+            Material shellTrim = GetOrCreateTexturedMat("SaloonShell_DarkTrim", shellShader, new Color(0.28f, 0.17f, 0.10f), null, null, 0f, 0.3f);
+
+            // Ceiling, rafters, floor underlay and four outer walls fully enclose the room
+            CreatePropBox(saloonIntRoot.transform, "SaloonCeiling", new Vector3(midX, ceilY + 0.15f, midZ), new Vector3(roomW + 1.2f, 0.3f, roomD + 1.2f), shellWood);
+            for (int i = 0; i < 5; i++)
+            {
+                float rz = Mathf.Lerp(minZ + 1f, maxZ - 1f, i / 4f);
+                CreatePropBox(saloonIntRoot.transform, $"SaloonRafter_{i}", new Vector3(midX, ceilY - 0.12f, rz), new Vector3(roomW + 0.6f, 0.22f, 0.28f), shellTrim, null, false);
+            }
+            CreatePropBox(saloonIntRoot.transform, "SaloonFloorUnderlay", new Vector3(midX, floorY - 0.15f, midZ), new Vector3(roomW + 1.2f, 0.3f, roomD + 1.2f), shellWood);
+            CreatePropBox(saloonIntRoot.transform, "SaloonWall_N", new Vector3(midX, floorY + wallH * 0.5f, maxZ + 0.2f), new Vector3(roomW + 1.2f, wallH + 0.3f, 0.3f), shellWall);
+            CreatePropBox(saloonIntRoot.transform, "SaloonWall_S", new Vector3(midX, floorY + wallH * 0.5f, minZ - 0.2f), new Vector3(roomW + 1.2f, wallH + 0.3f, 0.3f), shellWall);
+            CreatePropBox(saloonIntRoot.transform, "SaloonWall_W", new Vector3(minX - 0.2f, floorY + wallH * 0.5f, midZ), new Vector3(0.3f, wallH + 0.3f, roomD + 1.2f), shellWall);
+            CreatePropBox(saloonIntRoot.transform, "SaloonWall_E", new Vector3(maxX + 0.2f, floorY + wallH * 0.5f, midZ), new Vector3(0.3f, wallH + 0.3f, roomD + 1.2f), shellWall);
+
+            // Interior swinging doors on the South wall mark the way out
+            PlaceFbxNormalized("Assets/Art/Environments/SaloonDoors/source/doors.fbx", saloonIntRoot.transform,
+                "SaloonInteriorDoors", new Vector3(midX, floorY, minZ + 0.1f), 0f, 2.3f, "Assets/Art/Environments/SaloonDoors/textures", addMeshColliders: false);
+            CreatePointLight(saloonIntRoot.transform, "SaloonDoorGlow", new Vector3(midX, floorY + 2.4f, minZ + 0.8f), new Color(1f, 0.78f, 0.42f), 4f, 7f);
+
+            // Warm chandeliers
+            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonIntRoot.transform, "SaloonChandelier_W", new Vector3(midX - roomW * 0.22f, ceilY - 0.75f, midZ), 0f, 0.55f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonIntRoot.transform, "SaloonChandelier_E", new Vector3(midX + roomW * 0.22f, ceilY - 0.75f, midZ), 0f, 0.55f, null, false);
+            CreatePointLight(saloonIntRoot.transform, "SaloonChandelierWarm1", new Vector3(midX - roomW * 0.22f, ceilY - 0.9f, midZ), new Color(1f, 0.70f, 0.28f), 9f, 16f);
+            CreatePointLight(saloonIntRoot.transform, "SaloonChandelierWarm2", new Vector3(midX + roomW * 0.22f, ceilY - 0.9f, midZ), new Color(1f, 0.70f, 0.28f), 9f, 16f);
 
             // Door Teleporters connecting Main Street Porch <-> Saloon Interior
             AudioClip doorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/SFX_SaloonDoor.mp3");
+            float entryZ = minZ + Mathf.Min(3.2f, roomD * 0.3f);
             GameObject spawnInside = new GameObject("SaloonInterior_EntrySpawn");
             spawnInside.transform.SetParent(saloonIntRoot.transform, false);
-            spawnInside.transform.SetPositionAndRotation(intOrigin + new Vector3(0f, 0.15f, -4.2f), Quaternion.identity);
+            spawnInside.transform.SetPositionAndRotation(new Vector3(midX, floorY + 0.15f, entryZ), Quaternion.identity);
 
             GameObject spawnOutside = new GameObject("SaloonExterior_ExitSpawn");
             spawnOutside.transform.SetParent(saloonExtRoot.transform, false);
-            spawnOutside.transform.SetPositionAndRotation(new Vector3(-112.5f, 0.15f, -14.2f), Quaternion.Euler(0f, 180f, 0f));
+            spawnOutside.transform.SetPositionAndRotation(exitSpot + Vector3.up * 0.1f, Quaternion.Euler(0f, frontYaw, 0f));
 
             GameObject enterDoorGo = new GameObject("Saloon_EnterDoorTrigger");
             enterDoorGo.transform.SetParent(saloonExtRoot.transform, false);
-            enterDoorGo.transform.position = new Vector3(-112.5f, 0f, -15.8f);
+            enterDoorGo.transform.position = frontEdge;
             SaloonDoorTeleporter enterTp = enterDoorGo.AddComponent<SaloonDoorTeleporter>();
             enterTp.promptLabel = "Enter Silver Horseshoe Saloon";
             enterTp.destination = spawnInside.transform;
-            enterTp.interactRadius = 4.2f;
+            enterTp.interactRadius = 3.0f;
+            enterTp.useBoundsZone = true;
+            enterTp.zoneCenter = extB.center;
+            enterTp.zoneSize = extB.size;
             enterTp.doorSfxClip = doorClip;
             enterTp.overrideBounds = true;
-            enterTp.newMinX = intOrigin.x - 9.2f;
-            enterTp.newMaxX = intOrigin.x + 9.2f;
-            enterTp.newMinZ = intOrigin.z - 6.8f;
-            enterTp.newMaxZ = intOrigin.z + 7.5f;
+            enterTp.newMinX = minX + 0.45f;
+            enterTp.newMaxX = maxX - 0.45f;
+            enterTp.newMinZ = minZ + 0.45f;
+            enterTp.newMaxZ = maxZ - 0.45f;
 
             GameObject exitDoorGo = new GameObject("Saloon_ExitDoorTrigger");
             exitDoorGo.transform.SetParent(saloonIntRoot.transform, false);
-            exitDoorGo.transform.position = intOrigin + new Vector3(0f, 0f, -5.6f);
+            exitDoorGo.transform.position = new Vector3(midX, floorY, minZ + 0.6f);
             SaloonDoorTeleporter exitTp = exitDoorGo.AddComponent<SaloonDoorTeleporter>();
             exitTp.promptLabel = "Step Outside to Main Street";
             exitTp.destination = spawnOutside.transform;
-            exitTp.interactRadius = 3.6f;
+            exitTp.interactRadius = 2.2f;
             exitTp.doorSfxClip = doorClip;
             exitTp.overrideBounds = true;
             exitTp.newMinX = -153.5f;
             exitTp.newMaxX = -97.5f;
             exitTp.newMinZ = -38.5f;
             exitTp.newMaxZ = 18.0f;
+
+            // Silas Hollis stands in clear view facing the entrance (marker consumed by Assignment3VisualPolish)
+            Vector3 silasPos = new Vector3(midX, floorY, minZ + Mathf.Min(6.2f, roomD * 0.55f));
+            GameObject silasMarker = new GameObject("SilasStandPoint");
+            silasMarker.transform.SetParent(saloonIntRoot.transform, false);
+            silasMarker.transform.SetPositionAndRotation(silasPos, Quaternion.Euler(0f, 180f, 0f));
 
             // Spatial saloon honky-tonk piano right inside Silver Horseshoe Interior
             AudioClip pianoClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_SaloonPiano.mp3");
@@ -1662,11 +1726,11 @@ namespace Wildlock.Editor
             // Beat B2: Meet Silas inside Silver Horseshoe Saloon behind the Bar
             GameObject silasTrigGo = new GameObject("Trigger_MeetSilas");
             silasTrigGo.transform.SetParent(saloonIntRoot.transform, false);
-            silasTrigGo.transform.position = intOrigin + new Vector3(0f, 0f, 2.4f);
+            silasTrigGo.transform.position = silasPos;
             NarrativeTrigger tSilas = silasTrigGo.AddComponent<NarrativeTrigger>();
             tSilas.beatId = "B2";
             tSilas.mode = NarrativeTrigger.TriggerMode.Interact;
-            tSilas.interactRadius = 4.0f;
+            tSilas.interactRadius = 3.6f;
             tSilas.promptLabel = "Speak with Silas Hollis (Saloon)";
             tSilas.requiredFlags = new[] { "introSeen" };
             tSilas.dialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_MeetSilas");
@@ -1706,9 +1770,17 @@ namespace Wildlock.Editor
             tLetter.flagOnComplete = "foundForemanLetter";
             if (letterProp != null) tLetter.deactivateOnComplete = new[] { letterProp };
 
-            // Beat B6: Player Choice — Corner Brass Harlan at the Stables / Stagecoach east of Saloon
-            Vector3 brassPos = SnapToGround(new Vector3(-103.5f, 0f, -14.0f), 0f);
-            PlaceFbxNormalized($"{WT}/Transportation/Stagecoach.fbx", envRoot.transform, "BrassStagecoach", new Vector3(-101.2f, 0f, -18.0f), -45f, 2.7f);
+            // Main Street spilled Ruby Mine Cart (anchors Level 1's 5-gem recovery objective right in front of the Saloon)
+            GameObject l1Cart = PlacePrefabNative($"{LOAF}/MineCart/Mine_Cart_AB_grp.prefab", envRoot.transform,
+                "Level1_RubySpillCart", new Vector3(-128f, 0.05f, -4f), 25f, 1.1f);
+            if (l1Cart != null && gm != null)
+            {
+                gm.centralMineCartTransform = l1Cart.transform;
+            }
+
+            // Beat B6: Player Choice — Corner Brass Harlan along Main Street East of Saloon
+            Vector3 brassPos = SnapToGround(new Vector3(-108.0f, 0f, -8.0f), 0f);
+            PlaceFbxNormalized($"{WT}/Transportation/Stagecoach.fbx", envRoot.transform, "BrassStagecoach", new Vector3(-102.5f, 0f, -15.5f), -45f, 2.7f);
             PlaceFbxNormalized($"{WT}/Clutter/Fence A.fbx", envRoot.transform, "StableFence1", new Vector3(-100.5f, 0f, -12.0f), 90f, 1.3f);
             PlaceFbxNormalized($"{WT}/Clutter/Barrel B.fbx", envRoot.transform, "StableBarrel", new Vector3(-105.5f, 0f, -16.5f), 0f, 1.0f);
 
@@ -1718,7 +1790,7 @@ namespace Wildlock.Editor
             NarrativeTrigger tBrass = brassNpc.AddComponent<NarrativeTrigger>();
             tBrass.beatId = "B6";
             tBrass.mode = NarrativeTrigger.TriggerMode.Interact;
-            tBrass.interactRadius = 3.8f;
+            tBrass.interactRadius = 4.5f;
             tBrass.promptLabel = "Confront Brass Harlan";
             tBrass.requiredFlags = new[] { "gemsRecovered" };
             tBrass.lockedDialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_BrassLocked");
@@ -1727,7 +1799,7 @@ namespace Wildlock.Editor
             tBrass.deactivateOnComplete = new[] { brassNpc };
 
             // Beat B7: Mine Road Gate (Level 1 -> Level 2 Transition using real Mine Portal + Warning Sign)
-            Vector3 gatePos = SnapToGround(new Vector3(-147.0f, 0f, 12.0f), 0f);
+            Vector3 gatePos = SnapToGround(new Vector3(-140.0f, 0f, 8.0f), 0f);
             GameObject gateGo = new GameObject("Trigger_MineRoadGate");
             gateGo.transform.SetParent(storyRoot.transform, false);
             gateGo.transform.position = gatePos;
@@ -1739,7 +1811,7 @@ namespace Wildlock.Editor
             NarrativeTrigger tGate = gateGo.AddComponent<NarrativeTrigger>();
             tGate.beatId = "B7";
             tGate.mode = NarrativeTrigger.TriggerMode.Interact;
-            tGate.interactRadius = 4.4f;
+            tGate.interactRadius = 5.5f;
             tGate.promptLabel = "Ride to The Hollow Mine (Chapter II)";
             tGate.requiredFlags = new[] { "brassConfronted" };
             tGate.lockedDialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_GateLocked");
@@ -2117,10 +2189,10 @@ namespace Wildlock.Editor
             // Mother Vein Minehead & Central Ruby Cart anchored at (-134, 0, 5.1)
             GameObject veinRoot = new GameObject("MotherVein_Complex");
             veinRoot.transform.SetParent(storyRoot.transform, false);
-            PlacePrefabNative($"{LOAF}/Rocks/Cave_Rocks_A.prefab", veinRoot.transform, "VeinCliff_L", new Vector3(-139f, 0f, 10.5f), 20f, 1.5f);
-            PlacePrefabNative($"{LOAF}/Rocks/Cave_Rocks_B.prefab", veinRoot.transform, "VeinCliff_R", new Vector3(-129f, 0f, 10.2f), -35f, 1.5f);
-            PlacePrefabNative($"{LOAF}/Rocks/Cave_Rocks_D.prefab", veinRoot.transform, "VeinCliff_Back", new Vector3(-134f, 0f, 12.2f), 0f, 1.7f);
-            PlacePrefabNative($"{LOAF}/Rocks/Cave_Pillar_A.prefab", veinRoot.transform, "VeinCliff_PillarW", new Vector3(-141f, 0f, 7.5f), 10f, 1.3f);
+            PlacePrefabNative($"{LOAF}/Wall/Cave_Rocks_A.prefab", veinRoot.transform, "VeinCliff_L", new Vector3(-139f, 0f, 10.5f), 20f, 1.5f);
+            PlacePrefabNative($"{LOAF}/Wall/Cave_Rocks_B.prefab", veinRoot.transform, "VeinCliff_R", new Vector3(-129f, 0f, 10.2f), -35f, 1.5f);
+            PlacePrefabNative($"{LOAF}/Wall/Cave_Rocks_D.prefab", veinRoot.transform, "VeinCliff_Back", new Vector3(-134f, 0f, 12.2f), 0f, 1.7f);
+            PlacePrefabNative($"{LOAF}/Wall/Cave_Pillar_A.prefab", veinRoot.transform, "VeinCliff_PillarW", new Vector3(-141f, 0f, 7.5f), 10f, 1.3f);
 
             PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", veinRoot.transform, "MotherVeinPortal", new Vector3(-134f, 0f, 9.2f), 0f, 4.4f);
             PlaceFbxNormalized($"{MP}/Timber Support Frame.fbx", veinRoot.transform, "MotherVeinSupport", new Vector3(-134f, 0f, 7.2f), 0f, 3.8f);
@@ -2170,7 +2242,7 @@ namespace Wildlock.Editor
             PlaceFbxNormalized($"{WT}/Transportation/Cart B.fbx", campRoot.transform, "Cover_CartB", new Vector3(-128.5f, 0f, -8.5f), -35f, 1.85f);
             PlaceFbxNormalized($"{WT}/Clutter/Fence A.fbx", campRoot.transform, "Cover_FenceA", new Vector3(-121f, 0f, -1.5f), 20f, 1.35f);
             PlaceFbxNormalized($"{WT}/Clutter/Fence B.fbx", campRoot.transform, "Cover_FenceB", new Vector3(-130f, 0f, -5.0f), -25f, 1.35f);
-            PlacePrefabNative($"{LOAF}/Rocks/Cave_Rocks_C.prefab", campRoot.transform, "Cover_RidgeRocks", new Vector3(-119.5f, 0f, 2.5f), 45f, 1.1f);
+            PlacePrefabNative($"{LOAF}/Wall/Cave_Rocks_C.prefab", campRoot.transform, "Cover_RidgeRocks", new Vector3(-119.5f, 0f, 2.5f), 45f, 1.1f);
             PlaceFbxNormalized($"{MP}/Large Cave Boulder.fbx", campRoot.transform, "Cover_BoulderW", new Vector3(-142.5f, 0f, -6.5f), 15f, 3.2f);
             PlaceFbxNormalized($"{MP}/Gold Ore Rock.fbx", campRoot.transform, "MotherVeinOre1", new Vector3(-137.0f, 0f, 4.5f), 25f, 1.8f);
             PlaceFbxNormalized($"{MP}/Copper Ore Rock.fbx", campRoot.transform, "MotherVeinCopperOre", new Vector3(-129.0f, 0f, 8.2f), -15f, 1.7f);
