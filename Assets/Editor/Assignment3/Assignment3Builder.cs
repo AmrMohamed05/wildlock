@@ -5,6 +5,7 @@ using System.IO;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -33,6 +34,11 @@ namespace Wildlock.Editor
         public static void BuildAllFromMenu()
         {
             BuildAllInternal(false);
+        }
+
+        internal static bool RunBuildForAutomation()
+        {
+            return BuildAllInternal(false);
         }
 
         /// <summary>
@@ -90,11 +96,15 @@ namespace Wildlock.Editor
                 return false;
             }
 
-            // 2. Build TMP Fonts (Rye titles, Lora body)
+            // 2. Build TMP Fonts (Rye titles, Lora body), Revolver Prefab, and Gunslinger Animator
             CreateTmpFontAsset("Assets/Art/Fonts/Rye-Regular.ttf", $"{FontsOutDir}/Rye_SDF.asset", out TMP_FontAsset titleFont);
             CreateTmpFontAsset("Assets/Art/Fonts/Lora-Regular.ttf", $"{FontsOutDir}/Lora_SDF.asset", out TMP_FontAsset bodyFont);
             if (titleFont == null) titleFont = TMP_Settings.defaultFontAsset;
             if (bodyFont == null) bodyFont = TMP_Settings.defaultFontAsset;
+
+            BuildPlayerRevolverPrefab();
+            Assignment3VisualPolish.BuildWeaponAndGemPrefabs();
+            RuntimeAnimatorController gunslingerCtrl = BuildGunslingerAnimatorController();
 
             // 3. Build Prefabs
             GameObject uiPrefab = BuildStoryUiPrefab(titleFont, bodyFont);
@@ -102,9 +112,11 @@ namespace Wildlock.Editor
 
             // 4. Build Scenes
             string menuPath = BuildMainMenuScene(db, titleFont, bodyFont);
-            string l1Path = BuildLevel1Scene(db, uiPrefab);
-            string l2Path = BuildLevel2Scene(db, uiPrefab);
-            string l3Path = BuildLevel3Scene(db, uiPrefab);
+            string l1Path = BuildLevel1Scene(db, uiPrefab, gunslingerCtrl);
+            string l2Path = BuildLevel2Scene(db, uiPrefab, gunslingerCtrl);
+            string l3Path = BuildLevel3Scene(db, uiPrefab, gunslingerCtrl);
+
+            Assignment3VisualPolish.ApplyAllVisualPolish(menuPath, l1Path, l2Path, l3Path, gunslingerCtrl);
 
             // 5. Update Build Settings
             EditorBuildSettings.scenes = new[]
@@ -136,6 +148,7 @@ namespace Wildlock.Editor
             EnsureFolder(GenA3Dir, "Fonts");
             EnsureFolder(GenA3Dir, "Materials");
             EnsureFolder("Assets", "Resources");
+            EnsureFolder("Assets/Resources", "Weapons");
         }
 
         private static void EnsureFolder(string parent, string child)
@@ -953,23 +966,499 @@ namespace Wildlock.Editor
             => AssetDatabase.LoadAssetAtPath<T>("Assets/StoryData/Generated/" + subPath + ".asset");
         #endregion
 
-        #region Level 1: Silver Horseshoe
-        private static string BuildLevel1Scene(StoryDatabase db, GameObject uiPrefab)
+        #region Weapons, Mixamo Gunslinger Animator & 3D Asset Normalization Helpers
+        private static void BuildPlayerRevolverPrefab()
         {
+            const string prefabPath = "Assets/Resources/Weapons/PlayerRevolver.prefab";
+            GameObject meshAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Weapons/ColtPeacemaker.obj");
+            if (meshAsset == null)
+            {
+                Debug.LogWarning("[Assignment3Builder] ColtPeacemaker.obj not found; skipping PlayerRevolver.prefab.");
+                return;
+            }
+
+            Texture2D coltBase = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Weapons/Textures/colt_low_peacemaker_BaseColor.png");
+            Texture2D coltNorm = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Weapons/Textures/colt_low_peacemaker_Normal.png");
+            Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            Material steelMat = GetOrCreateTexturedMat("Revolver_Steel", urp, new Color(0.22f, 0.24f, 0.28f), coltBase, coltNorm, 0.85f, 0.65f);
+            Material brassMat = GetOrCreateTexturedMat("Revolver_Brass", urp, new Color(0.80f, 0.62f, 0.26f), null, null, 0.90f, 0.72f);
+            Material walnutMat = GetOrCreateTexturedMat("Revolver_Walnut", urp, new Color(0.32f, 0.16f, 0.08f), null, null, 0.08f, 0.35f);
+
+            GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(meshAsset);
+            inst.name = "PlayerRevolver";
+            foreach (Collider c in inst.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
+
+            foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = r.gameObject.name;
+                Material[] mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    string mName = mats[i] != null ? mats[i].name : n;
+                    if (mName.Contains("Walnut")) mats[i] = walnutMat;
+                    else if (mName.Contains("Brass")) mats[i] = brassMat;
+                    else mats[i] = steelMat;
+                }
+                r.sharedMaterials = mats;
+            }
+
+            GameObject muzzleTip = new GameObject("MuzzleTip");
+            muzzleTip.transform.SetParent(inst.transform, false);
+            muzzleTip.transform.localPosition = new Vector3(0f, 0.056f, 0.305f);
+
+            PrefabUtility.SaveAsPrefabAsset(inst, prefabPath);
+            UnityEngine.Object.DestroyImmediate(inst);
+        }
+
+        private static Material GetOrCreateTexturedMat(string matName, Shader shader, Color color, Texture2D mainTex, Texture2D bumpTex, float metallic, float smoothness)
+        {
+            string path = $"{GenA3Dir}/Materials/{matName}.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = shader;
+            m.color = color;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            if (mainTex != null)
+            {
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", mainTex);
+                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", mainTex);
+            }
+            if (bumpTex != null && m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", bumpTex);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static RuntimeAnimatorController BuildGunslingerAnimatorController()
+        {
+            string[] mixamoPaths =
+            {
+                "Assets/Art/Animations/Mixamo/Pistol Idle.fbx",
+                "Assets/Art/Animations/Mixamo/Pistol Walk.fbx",
+                "Assets/Art/Animations/Mixamo/Pistol Run.fbx",
+                "Assets/Art/Animations/Mixamo/Shooting Pistol.fbx",
+                "Assets/Art/Animations/Mixamo/Shooting.fbx",
+                "Assets/Art/Animations/Mixamo/Reloading.fbx"
+            };
+
+            foreach (string p in mixamoPaths)
+            {
+                if (!File.Exists(p)) continue;
+                ModelImporter mi = AssetImporter.GetAtPath(p) as ModelImporter;
+                if (mi == null) continue;
+
+                bool dirty = false;
+                if (mi.animationType != ModelImporterAnimationType.Human)
+                {
+                    mi.animationType = ModelImporterAnimationType.Human;
+                    dirty = true;
+                }
+
+                bool shouldLoop = p.Contains("Idle") || p.Contains("Walk") || p.Contains("Run");
+                ModelImporterClipAnimation[] clips = mi.clipAnimations != null && mi.clipAnimations.Length > 0
+                    ? mi.clipAnimations
+                    : mi.defaultClipAnimations;
+
+                if (clips != null && clips.Length > 0)
+                {
+                    for (int i = 0; i < clips.Length; i++)
+                    {
+                        if (clips[i].loopTime != shouldLoop || !clips[i].lockRootRotation || !clips[i].lockRootHeightY || !clips[i].lockRootPositionXZ)
+                        {
+                            clips[i].loopTime = shouldLoop;
+                            clips[i].lockRootRotation = true;
+                            clips[i].lockRootHeightY = true;
+                            clips[i].lockRootPositionXZ = true;
+                            dirty = true;
+                        }
+                    }
+                    mi.clipAnimations = clips;
+                }
+
+                if (dirty) mi.SaveAndReimport();
+            }
+
+            AnimationClip idleClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Idle.fbx")
+                ?? LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Stand--Idle.anim.fbx");
+            AnimationClip walkClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Walk.fbx")
+                ?? LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Walk_N.anim.fbx");
+            AnimationClip runClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Pistol Run.fbx")
+                ?? LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Run_N.anim.fbx");
+            AnimationClip shootClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Shooting Pistol.fbx")
+                ?? LoadFirstClip("Assets/Art/Animations/Mixamo/Shooting.fbx");
+            AnimationClip reloadClip = LoadFirstClip("Assets/Art/Animations/Mixamo/Reloading.fbx");
+
+            AnimationClip jumpStart = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Jump--Jump.anim.fbx");
+            AnimationClip inAir = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Jump--InAir.anim.fbx");
+            AnimationClip jumpLand = LoadFirstClip("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Run_N_Land.anim.fbx");
+
+            if (idleClip == null || walkClip == null || runClip == null)
+            {
+                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                    "Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/StarterAssetsThirdPerson.controller");
+            }
+
+            const string ctrlPath = GenA3Dir + "/GunslingerAnimator.controller";
+            if (File.Exists(ctrlPath)) AssetDatabase.DeleteAsset(ctrlPath);
+            AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("Jump", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("FreeFall", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("MotionSpeed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Shoot", AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("Reload", AnimatorControllerParameterType.Trigger);
+
+            AnimatorStateMachine baseSm = ctrl.layers[0].stateMachine;
+            AnimatorState moveState = ctrl.CreateBlendTreeInController("Idle Walk Run Blend", out BlendTree moveTree, 0);
+            moveTree.blendType = BlendTreeType.Simple1D;
+            moveTree.blendParameter = "Speed";
+            moveTree.useAutomaticThresholds = false;
+            moveTree.AddChild(idleClip, 0f);
+            moveTree.AddChild(walkClip, 4.4f);
+            moveTree.AddChild(runClip, 7.8f);
+            moveState.speedParameterActive = true;
+            moveState.speedParameter = "MotionSpeed";
+            baseSm.defaultState = moveState;
+
+            if (jumpStart != null && inAir != null && jumpLand != null)
+            {
+                AnimatorState stJump = baseSm.AddState("JumpStart");
+                stJump.motion = jumpStart;
+                AnimatorState stAir = baseSm.AddState("InAir");
+                stAir.motion = inAir;
+                AnimatorState stLand = baseSm.AddState("JumpLand");
+                stLand.motion = jumpLand;
+
+                AnimatorStateTransition toJump = moveState.AddTransition(stJump);
+                toJump.hasExitTime = false;
+                toJump.duration = 0.08f;
+                toJump.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
+
+                AnimatorStateTransition toFall = moveState.AddTransition(stAir);
+                toFall.hasExitTime = false;
+                toFall.duration = 0.14f;
+                toFall.AddCondition(AnimatorConditionMode.If, 0f, "FreeFall");
+
+                AnimatorStateTransition jumpToAir = stJump.AddTransition(stAir);
+                jumpToAir.hasExitTime = true;
+                jumpToAir.exitTime = 0.85f;
+                jumpToAir.duration = 0.12f;
+
+                AnimatorStateTransition airToLand = stAir.AddTransition(stLand);
+                airToLand.hasExitTime = false;
+                airToLand.duration = 0.08f;
+                airToLand.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+
+                AnimatorStateTransition landToMove = stLand.AddTransition(moveState);
+                landToMove.hasExitTime = true;
+                landToMove.exitTime = 0.8f;
+                landToMove.duration = 0.14f;
+            }
+
+            // UpperBody Combat Override Layer (Shoot + Reload overlays upper body cleanly while legs keep walking/running)
+            if (shootClip != null || reloadClip != null)
+            {
+                AvatarMask upperMask = new AvatarMask();
+                upperMask.name = "UpperBodyCombatMask";
+                for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+                {
+                    upperMask.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
+                }
+                upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Body, true);
+                upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Head, true);
+                upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm, true);
+                upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm, true);
+                upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers, true);
+                upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightFingers, true);
+                AssetDatabase.AddObjectToAsset(upperMask, ctrl);
+
+                AnimatorStateMachine upperSm = new AnimatorStateMachine { name = "UpperBody Combat", hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(upperSm, ctrl);
+
+                AnimatorState emptyUpper = upperSm.AddState("IdleEmpty");
+                upperSm.defaultState = emptyUpper;
+
+                if (shootClip != null)
+                {
+                    AnimatorState stShoot = upperSm.AddState("Shoot");
+                    stShoot.motion = shootClip;
+                    stShoot.speed = 1.6f;
+                    AnimatorStateTransition anyShoot = upperSm.AddAnyStateTransition(stShoot);
+                    anyShoot.hasExitTime = false;
+                    anyShoot.duration = 0.05f;
+                    anyShoot.canTransitionToSelf = true;
+                    anyShoot.AddCondition(AnimatorConditionMode.If, 0f, "Shoot");
+
+                    AnimatorStateTransition shootDone = stShoot.AddTransition(emptyUpper);
+                    shootDone.hasExitTime = true;
+                    shootDone.exitTime = 0.88f;
+                    shootDone.duration = 0.12f;
+                }
+
+                if (reloadClip != null)
+                {
+                    AnimatorState stReload = upperSm.AddState("Reload");
+                    stReload.motion = reloadClip;
+                    stReload.speed = 2.1f;
+                    AnimatorStateTransition anyReload = upperSm.AddAnyStateTransition(stReload);
+                    anyReload.hasExitTime = false;
+                    anyReload.duration = 0.08f;
+                    anyReload.canTransitionToSelf = false;
+                    anyReload.AddCondition(AnimatorConditionMode.If, 0f, "Reload");
+
+                    AnimatorStateTransition reloadDone = stReload.AddTransition(emptyUpper);
+                    reloadDone.hasExitTime = true;
+                    reloadDone.exitTime = 0.92f;
+                    reloadDone.duration = 0.14f;
+                }
+
+                AnimatorControllerLayer upperLayer = new AnimatorControllerLayer
+                {
+                    name = "UpperBody Combat",
+                    avatarMask = upperMask,
+                    defaultWeight = 1f,
+                    blendingMode = AnimatorLayerBlendingMode.Override,
+                    stateMachine = upperSm
+                };
+                ctrl.AddLayer(upperLayer);
+            }
+
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
+        private static AnimationClip LoadFirstClip(string fbxPath)
+        {
+            if (!File.Exists(fbxPath)) return null;
+            UnityEngine.Object[] objs = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
+            if (objs == null) return null;
+            foreach (UnityEngine.Object o in objs)
+            {
+                if (o is AnimationClip c && !c.name.StartsWith("__preview__")) return c;
+            }
+            return null;
+        }
+
+        private static void AssignGunslingerControllerToPlayer(WildlockPlayerController pc, RuntimeAnimatorController ctrl)
+        {
+            if (pc == null) return;
+            if (ctrl != null)
+            {
+                foreach (Animator a in pc.GetComponentsInChildren<Animator>(true))
+                {
+                    if (a != null)
+                    {
+                        a.runtimeAnimatorController = ctrl;
+                        a.applyRootMotion = false;
+                    }
+                }
+            }
+            pc.LockToCharacterSkin("Adam");
+        }
+
+        private static GameObject PlaceFbxNormalized(string assetPath, Transform parent, string name,
+            Vector3 groundPos, float rotY, float targetHeight, string texFolder = null, bool addMeshColliders = true,
+            Vector3? extraEuler = null)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[Assignment3Builder] Missing 3D asset: {assetPath}");
+                return null;
+            }
+
+            GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            inst.name = name;
+            inst.transform.SetPositionAndRotation(groundPos,
+                Quaternion.Euler(extraEuler.HasValue ? extraEuler.Value + new Vector3(0f, rotY, 0f) : new Vector3(0f, rotY, 0f)));
+
+            UpgradeRenderersToUrp(inst, texFolder);
+
+            if (targetHeight > 0f && TryComputeRendererBounds(inst, out Bounds b) && b.size.y > 0.001f)
+            {
+                float scaleFactor = targetHeight / b.size.y;
+                inst.transform.localScale *= scaleFactor;
+            }
+
+            if (TryComputeRendererBounds(inst, out Bounds postBounds))
+            {
+                float deltaY = groundPos.y - postBounds.min.y;
+                inst.transform.position += new Vector3(0f, deltaY, 0f);
+            }
+
+            if (addMeshColliders) AddMeshCollidersIfMissing(inst);
+            return inst;
+        }
+
+        private static bool TryComputeRendererBounds(GameObject go, out Bounds bounds)
+        {
+            Renderer[] rends = go.GetComponentsInChildren<Renderer>(true);
+            bounds = default;
+            bool hasAny = false;
+            foreach (Renderer r in rends)
+            {
+                if (r == null) continue;
+                if (!hasAny) { bounds = r.bounds; hasAny = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            return hasAny;
+        }
+
+        private static void UpgradeRenderersToUrp(GameObject root, string texSearchFolder)
+        {
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) return;
+
+            Dictionary<string, Texture2D> texMap = null;
+            Texture2D singleDiff = null;
+            if (!string.IsNullOrEmpty(texSearchFolder) && AssetDatabase.IsValidFolder(texSearchFolder))
+            {
+                texMap = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+                string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { texSearchFolder });
+                foreach (string g in guids)
+                {
+                    string tp = AssetDatabase.GUIDToAssetPath(g);
+                    Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+                    if (tex != null)
+                    {
+                        texMap[Path.GetFileNameWithoutExtension(tp)] = tex;
+                        if (tp.IndexOf("BaseCol", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            tp.IndexOf("Diff", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            tp.IndexOf("Color", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            if (singleDiff == null) singleDiff = tex;
+                        }
+                    }
+                }
+            }
+
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    Material src = mats[i];
+                    bool needsUpgrade = src == null || src.shader == null || !src.shader.name.Contains("Universal Render Pipeline");
+                    Texture2D matchedTex = FindMatchingDiffuseTexture(src != null ? src.name : r.gameObject.name, texMap, singleDiff);
+
+                    if (!needsUpgrade && matchedTex == null) continue;
+
+                    string safeKey = (root.name + "_" + (src != null ? src.name : r.gameObject.name))
+                        .Replace(" ", "_").Replace("/", "_").Replace(":", "_");
+                    if (safeKey.Length > 48) safeKey = safeKey.Substring(0, 48);
+
+                    Texture oldTex = src != null && src.HasProperty("_MainTex") ? src.GetTexture("_MainTex") : null;
+                    Color oldCol = src != null && src.HasProperty("_Color") ? src.color : Color.white;
+                    if (oldCol.a < 0.05f) oldCol = Color.white;
+
+                    Material urpMat = GetOrCreateTexturedMat("URP_" + safeKey, urpLit, oldCol,
+                        matchedTex != null ? matchedTex : oldTex as Texture2D, null, 0f, 0.25f);
+                    mats[i] = urpMat;
+                    changed = true;
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
+        private static Texture2D FindMatchingDiffuseTexture(string name, Dictionary<string, Texture2D> texMap, Texture2D singleFallback)
+        {
+            if (texMap == null || texMap.Count == 0) return null;
+            if (!string.IsNullOrEmpty(name))
+            {
+                foreach (var kv in texMap)
+                {
+                    bool isSpecOrNorm = kv.Key.IndexOf("Spec", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        kv.Key.IndexOf("Normal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        kv.Key.IndexOf("Rough", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        kv.Key.IndexOf("Metal", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (isSpecOrNorm) continue;
+
+                    string stem = kv.Key.Replace("_Diff", "").Replace("_diff", "").Replace("_Color", "");
+                    if (name.IndexOf(stem, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        stem.IndexOf(name.Split('_')[0], StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return kv.Value;
+                    }
+                }
+            }
+            return singleFallback;
+        }
+
+        private static void AddMeshCollidersIfMissing(GameObject root)
+        {
+            foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf == null || mf.sharedMesh == null) continue;
+                string ln = mf.gameObject.name.ToLowerInvariant();
+                if (ln.Contains("web") || ln.Contains("plane") || ln.Contains("bottle") || ln.Contains("glass")) continue;
+                if (mf.GetComponent<Collider>() == null)
+                {
+                    mf.gameObject.AddComponent<MeshCollider>();
+                }
+            }
+        }
+
+        private static GameObject CreateInvisibleBoxCollider(Transform parent, string name, Vector3 pos, Vector3 size)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            BoxCollider bc = go.AddComponent<BoxCollider>();
+            bc.size = size;
+            return go;
+        }
+        #endregion
+
+        #region Level 1: Silver Horseshoe
+        private static string BuildLevel1Scene(StoryDatabase db, GameObject uiPrefab, RuntimeAnimatorController gunslingerCtrl)
+        {
+            const string WT = "Assets/Art/Environments/WesternTown/Low Poly Wild West";
+            const string MP = "Assets/Art/Environments/MineProps/FBX";
+
             string scenePath = $"{ScenesDir}/Level1_SilverHorseshoe.unity";
             Scene scene = OpenFreshLevelCopy(scenePath);
             InstantiateStoryUI(uiPrefab);
 
-            // Prevent Lu Vance boss from appearing in Level 1; keep Guard outlaw pickets
-            GameObject a2Lu = GameObject.Find("Outlaw_Lu (Mine Cart Boss)");
-            if (a2Lu != null) a2Lu.SetActive(false);
+            // Remove old placeholder saloon, primitive arena mechanics, boss Lu, duplicate Adam, and capsules
+            string[] removeInL1 =
+            {
+                "saloon_marmoset",
+                "Outlaw_Lu (Mine Cart Boss)",
+                "Sheriff_Adam (Duo Partner)",
+                "Interactive_Arena_Mechanics",
+                "player",
+                "player (1)",
+                "player (2)",
+                "player (3)"
+            };
+            foreach (string rmName in removeInL1)
+            {
+                GameObject rmGo = GameObject.Find(rmName);
+                if (rmGo != null) UnityEngine.Object.DestroyImmediate(rmGo);
+            }
 
             WildlockGameManager gm = UnityEngine.Object.FindAnyObjectByType<WildlockGameManager>();
-            if (gm != null) gm.targetGemsForCountdown = 999; // Level 1 needs 5 gems; Showdown is Chapter 3
+            if (gm != null)
+            {
+                gm.targetGemsForCountdown = 999; // Level 1 needs 5 gems; Showdown is Chapter 3
+                gm.sheriffArmoryGate = null;
+            }
 
             WildlockPlayerController pc = UnityEngine.Object.FindAnyObjectByType<WildlockPlayerController>();
             if (pc != null)
             {
+                AssignGunslingerControllerToPlayer(pc, gunslingerCtrl);
                 Vector3 sp = SnapToGround(new Vector3(-118.5f, 0.2f, -20.5f), 0.1f);
                 pc.transform.SetPositionAndRotation(sp + Vector3.up * 0.05f, Quaternion.Euler(0f, 35f, 0f));
             }
@@ -994,92 +1483,168 @@ namespace Wildlock.Editor
             dir.levelAmbienceClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_Wind.mp3");
             dir.ambienceVolume = 0.28f;
 
-            // Spatial saloon honky-tonk piano inside Silver Horseshoe
+            // Real Western Saloon Exterior on Main Street (-112.5, 0, -21.5)
+            GameObject saloonExtRoot = new GameObject("SilverHorseshoe_SaloonExterior");
+            saloonExtRoot.transform.SetParent(storyRoot.transform, false);
+            PlaceFbxNormalized("Assets/Art/Environments/Saloon/source/WesternSaloon.fbx", saloonExtRoot.transform,
+                "WesternSaloon_Building", new Vector3(-112.5f, 0f, -22.5f), 0f, 8.2f, "Assets/Art/Environments/Saloon/textures");
+            PlaceFbxNormalized("Assets/Art/Environments/SaloonDoors/source/doors.fbx", saloonExtRoot.transform,
+                "SaloonSwingingDoors", new Vector3(-112.5f, 0.1f, -17.2f), 0f, 2.3f, "Assets/Art/Environments/SaloonDoors/textures", addMeshColliders: false);
+            PlaceFbxNormalized($"{WT}/Modular/Signs/Saloon Sign A.fbx", saloonExtRoot.transform, "SaloonSign", new Vector3(-112.5f, 3.8f, -17.0f), 0f, 1.3f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Hitching Post.fbx", saloonExtRoot.transform, "SaloonHitchingPost", new Vector3(-116.5f, 0f, -15.4f), 0f, 1.15f);
+            PlaceFbxNormalized($"{WT}/Clutter/Trough A.fbx", saloonExtRoot.transform, "SaloonTrough", new Vector3(-108.5f, 0f, -15.4f), 0f, 0.75f);
+            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", new Vector3(-115.2f, 0f, -16.8f), 15f, 1.0f);
+            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonExtRoot.transform, "SaloonPorchLantern", new Vector3(-110.2f, 2.3f, -16.8f), 0f, 0.45f, null, false);
+            CreatePointLight(saloonExtRoot.transform, "SaloonPorchWarmGlow", new Vector3(-112.5f, 2.5f, -15.6f), new Color(1f, 0.72f, 0.30f), 6f, 10f);
+
+            // Furnished Walkable Saloon Interior at (120, 0, 0) linked via SaloonDoorTeleporter
+            Vector3 intOrigin = new Vector3(120f, 0f, 0f);
+            GameObject saloonIntRoot = new GameObject("SilverHorseshoe_SaloonInterior");
+            saloonIntRoot.transform.SetParent(storyRoot.transform, false);
+            PlaceFbxNormalized("Assets/Art/Environments/SaloonInterior/source/SketchFabRenderSaloon.fbx", saloonIntRoot.transform,
+                "SaloonInteriorRoom", intOrigin, 0f, 5.8f, "Assets/Art/Environments/SaloonInterior/textures", addMeshColliders: false);
+
+            // Walkable floor + perimeter bounds colliders inside Saloon Interior
+            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorFloorCollider", intOrigin + new Vector3(0f, -0.5f, 0f), new Vector3(26f, 1f, 26f));
+            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallN", intOrigin + new Vector3(0f, 3f, 8.5f), new Vector3(26f, 6f, 1f));
+            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallS", intOrigin + new Vector3(0f, 3f, -7.5f), new Vector3(26f, 6f, 1f));
+            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallW", intOrigin + new Vector3(-10f, 3f, 0f), new Vector3(1f, 6f, 20f));
+            CreateInvisibleBoxCollider(saloonIntRoot.transform, "InteriorWallE", intOrigin + new Vector3(10f, 3f, 0f), new Vector3(1f, 6f, 20f));
+
+            // Bar counter, tables, chairs, bottles, carpet & warm chandeliers inside Saloon Interior
+            PlaceFbxNormalized($"{WT}/Miscellaneous/Bar.fbx", saloonIntRoot.transform, "SaloonBarCounter", intOrigin + new Vector3(0f, 0f, 3.6f), 0f, 1.15f);
+            PlaceFbxNormalized($"{WT}/Clutter/Carpet.fbx", saloonIntRoot.transform, "SaloonCarpet", intOrigin + new Vector3(0f, 0.02f, -0.6f), 0f, 0.05f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Table A.fbx", saloonIntRoot.transform, "SaloonTable1", intOrigin + new Vector3(-4.2f, 0f, -1.2f), 20f, 0.85f);
+            PlaceFbxNormalized($"{WT}/Clutter/Chair.fbx", saloonIntRoot.transform, "SaloonChair1", intOrigin + new Vector3(-5.1f, 0f, -1.0f), 75f, 0.95f);
+            PlaceFbxNormalized($"{WT}/Clutter/Chair.fbx", saloonIntRoot.transform, "SaloonChair2", intOrigin + new Vector3(-3.3f, 0f, -1.3f), -105f, 0.95f);
+            PlaceFbxNormalized($"{WT}/Clutter/Table B.fbx", saloonIntRoot.transform, "SaloonTable2", intOrigin + new Vector3(4.2f, 0f, -1.0f), -15f, 0.85f);
+            PlaceFbxNormalized($"{WT}/Clutter/Chair.fbx", saloonIntRoot.transform, "SaloonChair3", intOrigin + new Vector3(3.3f, 0f, -1.0f), 90f, 0.95f);
+            PlaceFbxNormalized($"{WT}/Clutter/Bottle A.fbx", saloonIntRoot.transform, "BarBottle1", intOrigin + new Vector3(-0.7f, 1.15f, 3.5f), 0f, 0.35f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Bottle B.fbx", saloonIntRoot.transform, "BarBottle2", intOrigin + new Vector3(0.4f, 1.15f, 3.55f), 15f, 0.35f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Bottle C.fbx", saloonIntRoot.transform, "BarBottle3", intOrigin + new Vector3(0.9f, 1.15f, 3.45f), -20f, 0.35f, null, false);
+            CreatePointLight(saloonIntRoot.transform, "SaloonChandelierWarm1", intOrigin + new Vector3(0f, 4.2f, 0f), new Color(1f, 0.70f, 0.28f), 12f, 18f);
+            CreatePointLight(saloonIntRoot.transform, "SaloonBarLampGlow", intOrigin + new Vector3(0f, 2.4f, 3.6f), new Color(1f, 0.78f, 0.38f), 7f, 12f);
+
+            // Door Teleporters connecting Main Street Porch <-> Saloon Interior
+            AudioClip doorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/SFX_SaloonDoor.mp3");
+            GameObject spawnInside = new GameObject("SaloonInterior_EntrySpawn");
+            spawnInside.transform.SetParent(saloonIntRoot.transform, false);
+            spawnInside.transform.SetPositionAndRotation(intOrigin + new Vector3(0f, 0.15f, -4.2f), Quaternion.identity);
+
+            GameObject spawnOutside = new GameObject("SaloonExterior_ExitSpawn");
+            spawnOutside.transform.SetParent(saloonExtRoot.transform, false);
+            spawnOutside.transform.SetPositionAndRotation(new Vector3(-112.5f, 0.15f, -14.2f), Quaternion.Euler(0f, 180f, 0f));
+
+            GameObject enterDoorGo = new GameObject("Saloon_EnterDoorTrigger");
+            enterDoorGo.transform.SetParent(saloonExtRoot.transform, false);
+            enterDoorGo.transform.position = new Vector3(-112.5f, 0f, -15.8f);
+            SaloonDoorTeleporter enterTp = enterDoorGo.AddComponent<SaloonDoorTeleporter>();
+            enterTp.promptLabel = "Enter Silver Horseshoe Saloon";
+            enterTp.destination = spawnInside.transform;
+            enterTp.interactRadius = 4.2f;
+            enterTp.doorSfxClip = doorClip;
+            enterTp.overrideBounds = true;
+            enterTp.newMinX = intOrigin.x - 9.2f;
+            enterTp.newMaxX = intOrigin.x + 9.2f;
+            enterTp.newMinZ = intOrigin.z - 6.8f;
+            enterTp.newMaxZ = intOrigin.z + 7.5f;
+
+            GameObject exitDoorGo = new GameObject("Saloon_ExitDoorTrigger");
+            exitDoorGo.transform.SetParent(saloonIntRoot.transform, false);
+            exitDoorGo.transform.position = intOrigin + new Vector3(0f, 0f, -5.6f);
+            SaloonDoorTeleporter exitTp = exitDoorGo.AddComponent<SaloonDoorTeleporter>();
+            exitTp.promptLabel = "Step Outside to Main Street";
+            exitTp.destination = spawnOutside.transform;
+            exitTp.interactRadius = 3.6f;
+            exitTp.doorSfxClip = doorClip;
+            exitTp.overrideBounds = true;
+            exitTp.newMinX = -153.5f;
+            exitTp.newMaxX = -97.5f;
+            exitTp.newMinZ = -38.5f;
+            exitTp.newMaxZ = 18.0f;
+
+            // Spatial saloon honky-tonk piano right inside Silver Horseshoe Interior
             AudioClip pianoClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_SaloonPiano.mp3");
             if (pianoClip != null)
             {
                 GameObject pianoGo = new GameObject("SaloonPianoAmbience");
-                pianoGo.transform.SetParent(storyRoot.transform, false);
-                pianoGo.transform.position = new Vector3(-111f, 1.8f, -16f);
+                pianoGo.transform.SetParent(saloonIntRoot.transform, false);
+                pianoGo.transform.position = intOrigin + new Vector3(-3f, 1.8f, 3f);
                 AudioSource ps = pianoGo.AddComponent<AudioSource>();
                 ps.clip = pianoClip;
                 ps.loop = true;
-                ps.spatialBlend = 1f;
-                ps.maxDistance = 26f;
+                ps.spatialBlend = 0.7f;
+                ps.maxDistance = 30f;
                 ps.volume = 0.55f;
                 ps.Play();
             }
 
-            // Environmental Storytelling (no text)
+            // Town Dressing & Environmental Storytelling (Real 3D Props, zero primitive boxes)
             GameObject envRoot = new GameObject("EnvironmentalClues_L1");
             envRoot.transform.SetParent(storyRoot.transform, false);
-            Material woodMat = MakeUrpMat(new Color(0.38f, 0.25f, 0.15f));
-            Material rubyMat = MakeUrpMat(new Color(0.95f, 0.12f, 0.22f), new Color(1f, 0.1f, 0.2f) * 2.2f);
-            Material ironMat = MakeUrpMat(new Color(0.24f, 0.24f, 0.26f));
+            PlaceFbxNormalized($"{WT}/Nature/Cactus A.fbx", envRoot.transform, "TownCactus_1", new Vector3(-145.5f, 0f, -26.5f), 25f, 2.4f);
+            PlaceFbxNormalized($"{WT}/Nature/Cactus B.fbx", envRoot.transform, "TownCactus_2", new Vector3(-101.0f, 0f, 6.5f), -40f, 2.1f);
+            PlaceFbxNormalized($"{WT}/Nature/Cactus C.fbx", envRoot.transform, "TownCactus_3", new Vector3(-102.0f, 0f, -28.0f), 110f, 1.9f);
+            PlaceFbxNormalized($"{WT}/Nature/Tumbleweed.fbx", envRoot.transform, "TownTumbleweed_1", new Vector3(-126.5f, 0f, -24.0f), 0f, 0.85f, null, false);
+            PlaceFbxNormalized($"{WT}/Transportation/Cart A.fbx", envRoot.transform, "Env_BlastedWagon", new Vector3(-131.5f, 0f, 7.2f), 32f, 1.8f);
+            PlaceFbxNormalized($"{WT}/Clutter/Crate.fbx", envRoot.transform, "Env_WagonCrate", new Vector3(-129.8f, 0f, 6.2f), 18f, 0.9f);
+            PlaceFbxNormalized($"{WT}/Clutter/Wheel A.fbx", envRoot.transform, "Env_DetachedWheel", new Vector3(-133.2f, 0f, 6.5f), 78f, 0.95f, null, true, new Vector3(72f, 0f, 0f));
+            PlaceFbxNormalized($"{WT}/Miscellaneous/Windmill.fbx", envRoot.transform, "TownWindmill", new Vector3(-99.5f, 0f, 12.5f), -125f, 9.5f);
+            PlaceFbxNormalized($"{WT}/Clutter/Bucket.fbx", envRoot.transform, "WellBucket", new Vector3(-120.5f, 0f, -6.5f), 0f, 0.5f);
 
-            // Grave mound + wooden cross near store edge
-            Vector3 gravePos = SnapToGround(new Vector3(-142.5f, 0f, -24.5f), 0f);
-            CreatePropBox(envRoot.transform, "Env_GraveMound", gravePos + new Vector3(0f, 0.2f, 0f), new Vector3(1.4f, 0.4f, 2.2f), MakeUrpMat(new Color(0.45f, 0.31f, 0.20f)));
-            CreatePropBox(envRoot.transform, "Env_GraveCrossV", gravePos + new Vector3(0f, 0.9f, 0.8f), new Vector3(0.14f, 1.4f, 0.14f), woodMat);
-            CreatePropBox(envRoot.transform, "Env_GraveCrossH", gravePos + new Vector3(0f, 1.25f, 0.8f), new Vector3(0.7f, 0.14f, 0.14f), woodMat);
-
-            // Overturned crate & scattered ruby shards near central cart
-            CreatePropBox(envRoot.transform, "Env_SmashedCrate", SnapToGround(new Vector3(-131.5f, 0f, 7.2f), 0f) + Vector3.up * 0.35f,
-                new Vector3(0.95f, 0.7f, 0.95f), woodMat, new Vector3(15f, 35f, -22f));
-            CreatePointLight(envRoot.transform, "Env_SheriffAlarmLight", new Vector3(-108.5f, 2.6f, 6.2f), new Color(1f, 0.2f, 0.15f), 5f, 9f);
-
-            // Beat B2: Meet Silas behind Saloon bar
-            Vector3 silasPos = SnapToGround(new Vector3(-111.0f, 0f, -16.8f), 0f);
+            // Beat B2: Meet Silas inside Silver Horseshoe Saloon behind the Bar
             GameObject silasTrigGo = new GameObject("Trigger_MeetSilas");
-            silasTrigGo.transform.SetParent(storyRoot.transform, false);
-            silasTrigGo.transform.position = silasPos;
-            CreatePropBox(silasTrigGo.transform, "BarCounterMarker", Vector3.up * 0.55f, new Vector3(1.6f, 1.1f, 0.6f), woodMat);
-            CreatePointLight(silasTrigGo.transform, "SaloonBarLantern", Vector3.up * 1.6f, new Color(1f, 0.72f, 0.3f), 5.5f, 8f);
+            silasTrigGo.transform.SetParent(saloonIntRoot.transform, false);
+            silasTrigGo.transform.position = intOrigin + new Vector3(0f, 0f, 2.4f);
             NarrativeTrigger tSilas = silasTrigGo.AddComponent<NarrativeTrigger>();
             tSilas.beatId = "B2";
             tSilas.mode = NarrativeTrigger.TriggerMode.Interact;
-            tSilas.interactRadius = 3.8f;
+            tSilas.interactRadius = 4.0f;
             tSilas.promptLabel = "Speak with Silas Hollis (Saloon)";
             tSilas.requiredFlags = new[] { "introSeen" };
             tSilas.dialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_MeetSilas");
             tSilas.playDoorSfx = true;
-            tSilas.customDoorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/SFX_SaloonDoor.mp3");
+            tSilas.customDoorClip = doorClip;
 
-            // Beat B3: Wanted Poster on town signboard
+            // Beat B3: Wanted Poster on Sheriff Town Signboard
             GameObject signObj = GameObject.Find("Sign_final_attempt");
             Vector3 posterPos = signObj != null ? signObj.transform.position : SnapToGround(new Vector3(-121f, 0f, -11.5f), 0f);
             GameObject posterGo = new GameObject("Trigger_WantedPoster");
             posterGo.transform.SetParent(storyRoot.transform, false);
             posterGo.transform.position = posterPos;
-            CreatePropBox(posterGo.transform, "PosterParchmentMesh", new Vector3(0f, 1.35f, 0f), new Vector3(0.7f, 0.9f, 0.08f), MakeUrpMat(new Color(0.92f, 0.84f, 0.66f), new Color(0.4f, 0.3f, 0.1f)));
+            PlaceFbxNormalized($"{WT}/Modular/Signs/Sheriff Sign A.fbx", posterGo.transform, "SheriffSignModel", posterPos, 0f, 1.8f, null, false);
             NarrativeTrigger tPoster = posterGo.AddComponent<NarrativeTrigger>();
             tPoster.beatId = "B3";
             tPoster.mode = NarrativeTrigger.TriggerMode.Interact;
-            tPoster.interactRadius = 3.6f;
+            tPoster.interactRadius = 3.8f;
             tPoster.promptLabel = "Read Bounty Notice (Lu Vance)";
             tPoster.requiredFlags = new[] { "metSilas" };
             tPoster.documentToShow = LoadSO<JournalEntryData>("Journal/JRN_LuWanted");
             tPoster.flagOnComplete = "foundWantedPoster";
 
-            // Beat B4: Foreman Letter pickup near blasted wagon/cart
-            Vector3 letterPos = SnapToGround(new Vector3(-131.5f, 0f, 7.2f), 0f);
+            // Beat B4: Foreman Letter pickup beside the Blasted Wagon
+            Vector3 letterPos = SnapToGround(new Vector3(-130.5f, 0f, 5.4f), 0f);
             GameObject letterGo = new GameObject("Trigger_ForemanLetter");
             letterGo.transform.SetParent(storyRoot.transform, false);
             letterGo.transform.position = letterPos;
-            GameObject letterProp = CreatePropBox(letterGo.transform, "LetterEnvelopeProp", Vector3.up * 0.82f, new Vector3(0.42f, 0.08f, 0.30f), MakeUrpMat(Color.white, new Color(0.9f, 0.8f, 0.4f) * 1.4f));
+            GameObject letterProp = PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", letterGo.transform, "ForemanSatchelLantern", letterPos, 15f, 0.55f, null, false);
             NarrativeTrigger tLetter = letterGo.AddComponent<NarrativeTrigger>();
             tLetter.beatId = "B4";
             tLetter.mode = NarrativeTrigger.TriggerMode.Interact;
-            tLetter.interactRadius = 3.2f;
+            tLetter.interactRadius = 3.4f;
             tLetter.promptLabel = "Pick Up Unsent Foreman Letter";
             tLetter.requiredFlags = new[] { "metSilas" };
             tLetter.itemToGive = LoadSO<ItemData>("Items/ITEM_ForemanLetter");
             tLetter.documentToShow = LoadSO<JournalEntryData>("Journal/JRN_ForemanLetter");
             tLetter.flagOnComplete = "foundForemanLetter";
-            tLetter.deactivateOnComplete = new[] { letterProp };
+            if (letterProp != null) tLetter.deactivateOnComplete = new[] { letterProp };
 
-            // Beat B6: Player Choice — Corner Brass Harlan behind the stables east of General Store
+            // Beat B6: Player Choice — Corner Brass Harlan at the Stables / Stagecoach east of Saloon
             Vector3 brassPos = SnapToGround(new Vector3(-103.5f, 0f, -14.0f), 0f);
+            PlaceFbxNormalized($"{WT}/Transportation/Stagecoach.fbx", envRoot.transform, "BrassStagecoach", new Vector3(-101.2f, 0f, -18.0f), -45f, 2.7f);
+            PlaceFbxNormalized($"{WT}/Clutter/Fence A.fbx", envRoot.transform, "StableFence1", new Vector3(-100.5f, 0f, -12.0f), 90f, 1.3f);
+            PlaceFbxNormalized($"{WT}/Clutter/Barrel B.fbx", envRoot.transform, "StableBarrel", new Vector3(-105.5f, 0f, -16.5f), 0f, 1.0f);
+
             GameObject brassNpc = SpawnStoryNpc(storyRoot.transform, "NPC_BrassHarlan_L1",
                 "Assets/UnityTechnologies/Adam Character Pack/Guard/Guard.FBX", brassPos, -65f);
             CreatePointLight(brassNpc.transform, "BrassSpotlight", Vector3.up * 2.5f, new Color(0.6f, 0.85f, 1f), 4.5f, 7f);
@@ -1094,21 +1659,20 @@ namespace Wildlock.Editor
             tBrass.flagOnComplete = "brassConfronted";
             tBrass.deactivateOnComplete = new[] { brassNpc };
 
-            // Beat B7: Mine Road Gate (Level 1 -> Level 2 Transition gated on brassConfronted)
+            // Beat B7: Mine Road Gate (Level 1 -> Level 2 Transition using real Mine Portal + Warning Sign)
             Vector3 gatePos = SnapToGround(new Vector3(-147.0f, 0f, 12.0f), 0f);
             GameObject gateGo = new GameObject("Trigger_MineRoadGate");
             gateGo.transform.SetParent(storyRoot.transform, false);
             gateGo.transform.position = gatePos;
-            CreatePropBox(gateGo.transform, "GatePostLeft", new Vector3(-2.1f, 1.5f, 0f), new Vector3(0.35f, 3.0f, 0.35f), woodMat);
-            CreatePropBox(gateGo.transform, "GatePostRight", new Vector3(2.1f, 1.5f, 0f), new Vector3(0.35f, 3.0f, 0.35f), woodMat);
-            CreatePropBox(gateGo.transform, "GateBeam", new Vector3(0f, 2.85f, 0f), new Vector3(4.8f, 0.35f, 0.35f), woodMat);
-            CreatePropBox(gateGo.transform, "GateLantern", new Vector3(2.1f, 2.5f, 0.35f), Vector3.one * 0.3f, rubyMat);
+            PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", gateGo.transform, "MineGatePortalMesh", gatePos, -45f, 3.8f);
+            PlaceFbxNormalized($"{MP}/Mine Warning Sign.fbx", gateGo.transform, "MineGateWarningSign", gatePos + new Vector3(2.8f, 0f, -1.6f), -35f, 1.6f, null, false);
+            PlaceFbxNormalized($"{MP}/Hand Lantern.fbx", gateGo.transform, "MineGateLanternProp", gatePos + new Vector3(-1.8f, 2.2f, 0f), 0f, 0.55f, null, false);
             CreatePointLight(gateGo.transform, "GateBeacon", new Vector3(0f, 2.7f, 0f), new Color(1f, 0.45f, 0.25f), 7f, 12f);
 
             NarrativeTrigger tGate = gateGo.AddComponent<NarrativeTrigger>();
             tGate.beatId = "B7";
             tGate.mode = NarrativeTrigger.TriggerMode.Interact;
-            tGate.interactRadius = 4.2f;
+            tGate.interactRadius = 4.4f;
             tGate.promptLabel = "Ride to The Hollow Mine (Chapter II)";
             tGate.requiredFlags = new[] { "brassConfronted" };
             tGate.lockedDialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_GateLocked");
@@ -1122,15 +1686,18 @@ namespace Wildlock.Editor
         }
         #endregion
 
-        #region Level 2: The Hollow Mine
-        private static string BuildLevel2Scene(StoryDatabase db, GameObject uiPrefab)
+        #region Level 2: The Hollow Mine (Mines and Cave Set + MineProps)
+        private static string BuildLevel2Scene(StoryDatabase db, GameObject uiPrefab, RuntimeAnimatorController gunslingerCtrl)
         {
+            const string MP = "Assets/Art/Environments/MineProps/FBX";
+            const string WT = "Assets/Art/Environments/WesternTown/Low Poly Wild West";
+
             string scenePath = $"{ScenesDir}/Level2_HollowMine.unity";
             Scene scene = OpenFreshLevelCopy(scenePath);
             InstantiateStoryUI(uiPrefab);
 
-            // Hide exterior town environment, sun, and A2 town arena NPCs cleanly so player is inside the subterranean Hollow Mine
-            string[] hideRoots =
+            // Destroy surface town objects so Level 2 is 100% the subterranean Loafbrr Mines & Cave network
+            string[] removeSurface =
             {
                 "Directional Light", "Plane", "player", "player (1)", "player (2)", "player (3)",
                 "saloon_marmoset", "generalstorenoglass", "mine", "Water Tower Water Tanker",
@@ -1138,13 +1705,12 @@ namespace Wildlock.Editor
                 "SOURCE", "SOURCE (1)", "SOURCE (2)", "SOURCE (3)", "SOURCE (4)", "SOURCE (5)", "SOURCE (6)", "SOURCE (7)", "SOURCE (8)",
                 "source", "source (1)", "Wildlock_2v2_AdamPack_NPCs", "Wildlock_OuterVistaTerrain", "Interactive_Arena_Mechanics"
             };
-            foreach (string n in hideRoots)
+            foreach (string n in removeSurface)
             {
                 GameObject go = GameObject.Find(n);
-                if (go != null) go.SetActive(false);
+                if (go != null) UnityEngine.Object.DestroyImmediate(go);
             }
 
-            // Disable town daylight floodlights if present
             GameObject lightRoot = GameObject.Find("Lighting_And_Atmosphere");
             if (lightRoot != null)
             {
@@ -1159,69 +1725,49 @@ namespace Wildlock.Editor
             {
                 gm.targetGemsForCountdown = 999;
                 gm.gemSpawnInterval = 9999f;
+                gm.sheriffArmoryGate = null;
             }
 
-            // Build subterranean mine tunnel network at y = -80 under town
             GameObject storyRoot = new GameObject("StoryLevel");
-            GameObject mineGeo = new GameObject("HollowMine_Tunnels");
-            mineGeo.transform.SetParent(storyRoot.transform, false);
 
-            Material stoneMat = MakeUrpMat(new Color(0.14f, 0.13f, 0.16f));
-            Material floorMat = MakeUrpMat(new Color(0.18f, 0.15f, 0.13f));
-            Material timberMat = MakeUrpMat(new Color(0.34f, 0.22f, 0.13f));
-            Material rubbleMat = MakeUrpMat(new Color(0.40f, 0.24f, 0.18f));
-            Material rubyMat = MakeUrpMat(new Color(0.95f, 0.10f, 0.22f), new Color(1f, 0.08f, 0.18f) * 2.5f);
-            Material waterMat = MakeUrpMat(new Color(0.08f, 0.22f, 0.38f));
-
-            float baseY = -80f;
-            // Main shaft hall: X [-131..-119], Z [-36..10] (open north end into ForkHub)
-            CreateTunnelSegment(mineGeo.transform, "MainDrift", new Vector3(-125f, baseY, -13f), 12f, 6.5f, 46f, floorMat, stoneMat, timberMat, capNorth: false, capSouth: true);
-            // Fork hall & Lift chamber: X [-146..-104], Z [10..40] (open south neck connecting to MainDrift)
-            CreateTunnelSegment(mineGeo.transform, "ForkHub", new Vector3(-125f, baseY, 25f), 42f, 6.8f, 30f, floorMat, stoneMat, timberMat, capNorth: true, capSouth: false);
-            // Flanking south walls on ForkHub so only the 12m center passage (X [-131..-119]) opens into MainDrift
-            CreatePropBox(mineGeo.transform, "ForkHub_WallSouthWest", new Vector3(-138.5f, baseY + 3.4f, 10f), new Vector3(15f, 6.8f, 1f), stoneMat);
-            CreatePropBox(mineGeo.transform, "ForkHub_WallSouthEast", new Vector3(-111.5f, baseY + 3.4f, 10f), new Vector3(15f, 6.8f, 1f), stoneMat);
-            // Flooded floor highlight in Left Gallery (X=-140, Z=22)
-            CreatePropBox(mineGeo.transform, "Env_FloodedWaterPool", new Vector3(-139f, baseY + 0.06f, 22f), new Vector3(11f, 0.1f, 14f), waterMat, null, false);
-
-            // Rubble wall blocking Z = 6 in Main Drift
-            GameObject rubbleCluster = new GameObject("RubbleBlockade");
-            rubbleCluster.transform.SetParent(storyRoot.transform, false);
-            rubbleCluster.transform.position = new Vector3(-125f, baseY, 6f);
-            CreatePropBox(rubbleCluster.transform, "Boulder1", new Vector3(-2.5f, 1.8f, 0f), new Vector3(4.5f, 3.8f, 2.8f), rubbleMat, new Vector3(12, 20, -10));
-            CreatePropBox(rubbleCluster.transform, "Boulder2", new Vector3(2.2f, 2.0f, 0.3f), new Vector3(5.0f, 4.2f, 2.6f), rubbleMat, new Vector3(-8, -15, 14));
-            CreatePropBox(rubbleCluster.transform, "Boulder3", new Vector3(0f, 3.4f, -0.2f), new Vector3(6.5f, 3.6f, 2.9f), rubbleMat, new Vector3(5, 8, 4));
-
-            // Environmental Storytelling (no text): empty canary cage, collapsed timbers, tally strokes, progressive red ruby guide glow
-            CreatePropBox(mineGeo.transform, "Env_EmptyCanaryCage", new Vector3(-129.5f, baseY + 1.1f, -26f), new Vector3(0.45f, 0.65f, 0.45f), MakeUrpMat(new Color(0.75f, 0.60f, 0.25f)));
-            for (int t = 0; t < 4; t++)
+            // Additively load the real 514-prefab Loafbrr Mines & Cave TestDemo layout and transfer TestLevel
+            const string testDemoPath = "Assets/LoafbrrAssets/MInesAndCaveSet/TestDemo.unity";
+            if (File.Exists(testDemoPath))
             {
-                CreatePropBox(mineGeo.transform, $"Env_TallyMark_{t}", new Vector3(-119.15f, baseY + 1.8f, -20f + t * 0.28f), new Vector3(0.05f, 0.55f, 0.08f), timberMat, null, false);
+                Scene demoScene = EditorSceneManager.OpenScene(testDemoPath, OpenSceneMode.Additive);
+                GameObject mineContainer = new GameObject("HollowMine_LoafbrrSet");
+                foreach (GameObject rootObj in demoScene.GetRootGameObjects())
+                {
+                    if (rootObj == null) continue;
+                    string rn = rootObj.name;
+                    if (rn == "Main Camera" || rn == "Global Volume") continue;
+                    SceneManager.MoveGameObjectToScene(rootObj, scene);
+                    rootObj.transform.SetParent(mineContainer.transform, true);
+                }
+                EditorSceneManager.CloseScene(demoScene, true);
+                AddMeshCollidersIfMissing(mineContainer);
             }
-            CreatePropBox(mineGeo.transform, "Env_BrokenBeam", new Vector3(-122f, baseY + 0.45f, -10f), new Vector3(3.8f, 0.35f, 0.35f), timberMat, new Vector3(0, 32, 12));
 
-            // Ruby crystals embedded along mine walls growing brighter deeper in
-            CreatePointLight(mineGeo.transform, "CaveEntranceGlow", new Vector3(-125f, baseY + 3.2f, -32f), new Color(0.28f, 0.45f, 0.72f), 3.0f, 12f);
-            CreatePointLight(mineGeo.transform, "DriftRubyGlow1", new Vector3(-120f, baseY + 2.2f, -16f), new Color(0.85f, 0.14f, 0.24f), 4.0f, 12f);
-            CreatePointLight(mineGeo.transform, "DriftRubyGlow2", new Vector3(-129f, baseY + 2.4f, 0f), new Color(0.95f, 0.14f, 0.22f), 5.5f, 14f);
-            CreatePointLight(mineGeo.transform, "LiftShaftGlow", new Vector3(-125f, baseY + 3.6f, 35f), new Color(1f, 0.25f, 0.25f), 8.0f, 18f);
+            // Safety floor collider under the entire mine footprint (X[-52..40], Z[-40..28])
+            CreateInvisibleBoxCollider(storyRoot.transform, "HollowMine_SafetyFloor", new Vector3(-6f, -0.55f, -6f), new Vector3(110f, 1.0f, 80f));
 
-            // Player spawn inside Entrance Chamber with extended underground bounds
+            // Player spawns at the Western Timber Drift (-36, 0.25, 3) facing East (+X) down the main tunnel
             WildlockPlayerController pc = UnityEngine.Object.FindAnyObjectByType<WildlockPlayerController>();
             if (pc != null)
             {
-                pc.transform.SetPositionAndRotation(new Vector3(-125f, baseY + 0.25f, -33f), Quaternion.identity);
-                pc.minBoundX = -145f;
-                pc.maxBoundX = -105f;
-                pc.minBoundZ = -37f;
-                pc.maxBoundZ = 38f;
-                pc.minFallY = -110f;
+                AssignGunslingerControllerToPlayer(pc, gunslingerCtrl);
+                pc.transform.SetPositionAndRotation(new Vector3(-36f, 0.25f, 3f), Quaternion.Euler(0f, 90f, 0f));
+                pc.minBoundX = -48f;
+                pc.maxBoundX = 36f;
+                pc.minBoundZ = -36f;
+                pc.maxBoundZ = 22f;
+                pc.minFallY = -18f;
             }
 
             CreateCutsceneCameraAndAnchors(storyRoot.transform, new[]
             {
-                ("L2_IntroShaft", new Vector3(-125f, baseY + 3.0f, -26f), new Vector3(12f, 180f, 0f)),
-                ("L2_OutroLift", new Vector3(-121f, baseY + 3.2f, 29f), new Vector3(10f, -25f, 0f))
+                ("L2_IntroShaft", new Vector3(-30f, 2.8f, 3f), new Vector3(10f, -90f, 0f)),
+                ("L2_OutroLift", new Vector3(10f, 3.0f, 1f), new Vector3(8f, 90f, 0f))
             });
 
             // Director (Beat B8)
@@ -1235,45 +1781,80 @@ namespace Wildlock.Editor
             dir.levelAmbienceClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_CaveDrips.mp3");
             dir.ambienceVolume = 0.50f;
 
+            // Environmental Storytelling Props (no text): Pickaxe, Shovel, Wheelbarrow, Stalagmites, Gold Ore, Cobwebs
+            GameObject mineClues = new GameObject("EnvironmentalClues_L2");
+            mineClues.transform.SetParent(storyRoot.transform, false);
+            PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", mineClues.transform, "Entrance_CavePortal", new Vector3(-39f, 0f, 3f), 90f, 3.6f);
+            PlaceFbxNormalized($"{MP}/Mining Pickaxe.fbx", mineClues.transform, "Env_Pickaxe", new Vector3(-31f, 0f, 5.2f), 25f, 1.1f, null, false);
+            PlaceFbxNormalized($"{MP}/Mining Shovel.fbx", mineClues.transform, "Env_Shovel", new Vector3(-30.3f, 0f, 5.0f), -40f, 1.2f, null, false);
+            PlaceFbxNormalized($"{MP}/Wheelbarrow.fbx", mineClues.transform, "Env_Wheelbarrow", new Vector3(-22f, 0f, 0.5f), 45f, 1.0f);
+            PlaceFbxNormalized($"{MP}/Spider web.fbx", mineClues.transform, "Env_SpiderWeb1", new Vector3(-28f, 2.6f, 5.8f), 0f, 1.5f, null, false);
+            PlaceFbxNormalized($"{MP}/Stalagmite Cluster.fbx", mineClues.transform, "Env_Stalagmites1", new Vector3(-14f, 0f, 5.8f), 0f, 2.2f);
+            PlaceFbxNormalized($"{MP}/Gold Ore Rock.fbx", mineClues.transform, "Env_RubyOreVein1", new Vector3(4f, 0f, 5.5f), 30f, 1.5f);
+            PlaceFbxNormalized($"{MP}/Natural Rock Column.fbx", mineClues.transform, "Env_RockColumn", new Vector3(21f, 0f, 4f), 0f, 4.2f);
+
+            // Progressive moody subterranean lighting guiding player deeper East toward the Mother Vein
+            CreatePointLight(mineClues.transform, "CaveEntranceGlow", new Vector3(-35f, 2.8f, 3f), new Color(0.28f, 0.45f, 0.72f), 3.8f, 14f);
+            CreatePointLight(mineClues.transform, "DriftRubyGlow1", new Vector3(-20f, 2.5f, 3f), new Color(0.85f, 0.16f, 0.24f), 4.5f, 14f);
+            CreatePointLight(mineClues.transform, "DriftRubyGlow2", new Vector3(-6f, 2.6f, 3f), new Color(0.95f, 0.14f, 0.22f), 5.5f, 14f);
+            CreatePointLight(mineClues.transform, "LiftShaftGlow", new Vector3(14f, 3.2f, 1f), new Color(1f, 0.28f, 0.25f), 8.5f, 18f);
+
+            // Rubble wall blocking Eastward passage at X = -10, Z = 3
+            GameObject rubbleCluster = new GameObject("RubbleBlockade");
+            rubbleCluster.transform.SetParent(storyRoot.transform, false);
+            Vector3 rubblePos = new Vector3(-10f, 0f, 3f);
+            PlaceFbxNormalized($"{MP}/Rockfall Debris Pile.fbx", rubbleCluster.transform, "RockfallMain", rubblePos, 90f, 2.8f);
+            PlaceFbxNormalized($"{MP}/Large Cave Boulder.fbx", rubbleCluster.transform, "BoulderL", rubblePos + new Vector3(0f, 0f, 2.2f), 15f, 3.2f);
+            PlaceFbxNormalized($"{MP}/Large Cave Boulder.fbx", rubbleCluster.transform, "BoulderR", rubblePos + new Vector3(0f, 0f, -2.2f), -35f, 3.1f);
+            PlaceFbxNormalized($"{MP}/Large Cave Boulder.fbx", rubbleCluster.transform, "BoulderTop", rubblePos + new Vector3(0.4f, 1.5f, 0f), 70f, 2.4f);
+            PlaceFbxNormalized($"{MP}/Mine Warning Sign.fbx", rubbleCluster.transform, "RubbleWarningSign", rubblePos + new Vector3(-2.4f, 0f, 2.0f), -80f, 1.5f);
+
             // Beat B9: Foreman Shift Ledger
+            Vector3 journalPos = new Vector3(-26f, 0f, 3f);
             GameObject ledgerGo = new GameObject("Trigger_ForemanJournal");
             ledgerGo.transform.SetParent(storyRoot.transform, false);
-            ledgerGo.transform.position = new Vector3(-121.5f, baseY, -18f);
-            GameObject ledgerMesh = CreatePropBox(ledgerGo.transform, "LedgerProp", Vector3.up * 0.7f, new Vector3(0.45f, 0.12f, 0.6f), MakeUrpMat(new Color(0.55f, 0.28f, 0.16f), new Color(0.6f, 0.4f, 0.1f)));
+            ledgerGo.transform.position = journalPos;
+            PlaceFbxNormalized($"{MP}/Supply Mining Crate.fbx", ledgerGo.transform, "JournalCrate", journalPos, 15f, 0.9f);
+            GameObject ledgerMesh = PlaceFbxNormalized($"{MP}/Mining Helmet.fbx", ledgerGo.transform, "LedgerAndHelmetProp", journalPos + new Vector3(0f, 0.9f, 0f), -20f, 0.35f, null, false);
+            CreatePointLight(ledgerGo.transform, "LedgerLight", journalPos + new Vector3(0f, 1.8f, 0f), new Color(1f, 0.65f, 0.22f), 4f, 8f);
             NarrativeTrigger tJournal = ledgerGo.AddComponent<NarrativeTrigger>();
             tJournal.beatId = "B9";
             tJournal.mode = NarrativeTrigger.TriggerMode.Interact;
-            tJournal.interactRadius = 3.5f;
+            tJournal.interactRadius = 3.8f;
             tJournal.promptLabel = "Read Mine Shift Ledger";
             tJournal.requiredFlags = new[] { "caveInSeen" };
             tJournal.itemToGive = LoadSO<ItemData>("Items/ITEM_ForemanJournal");
             tJournal.documentToShow = LoadSO<JournalEntryData>("Journal/JRN_ForemanJournal");
             tJournal.flagOnComplete = "foundForemanJournal";
-            tJournal.deactivateOnComplete = new[] { ledgerMesh };
+            if (ledgerMesh != null) tJournal.deactivateOnComplete = new[] { ledgerMesh };
 
             // Beat B10: Dynamite pickup
+            Vector3 dynPos = new Vector3(-18f, 0f, 3f);
             GameObject dynGo = new GameObject("Trigger_DynamitePickup");
             dynGo.transform.SetParent(storyRoot.transform, false);
-            dynGo.transform.position = new Vector3(-128.5f, baseY, -6f);
-            GameObject dynMesh = CreatePropBox(dynGo.transform, "DynamiteBundleProp", Vector3.up * 0.75f, new Vector3(0.4f, 0.25f, 0.65f), MakeUrpMat(Color.red, new Color(1f, 0.35f, 0.1f)));
+            dynGo.transform.position = dynPos;
+            PlaceFbxNormalized($"{MP}/Wooden Mining Barrel.fbx", dynGo.transform, "DynBarrel", dynPos + new Vector3(0f, 0f, 1.2f), 0f, 1.0f);
+            GameObject dynMesh = PlaceFbxNormalized($"{WT}/Clutter/Dynamite B.fbx", dynGo.transform, "DynamiteBundleProp", dynPos + new Vector3(0f, 0.95f, 1.2f), 25f, 0.45f, null, false);
+            CreatePointLight(dynGo.transform, "DynamiteGlow", dynPos + new Vector3(0f, 1.6f, 0.5f), new Color(1f, 0.35f, 0.12f), 4.5f, 8f);
             NarrativeTrigger tDyn = dynGo.AddComponent<NarrativeTrigger>();
             tDyn.beatId = "B10";
             tDyn.mode = NarrativeTrigger.TriggerMode.Interact;
-            tDyn.interactRadius = 3.5f;
+            tDyn.interactRadius = 3.8f;
             tDyn.promptLabel = "Collect Miner's Blasting Bundle";
             tDyn.requiredFlags = new[] { "caveInSeen" };
             tDyn.itemToGive = LoadSO<ItemData>("Items/ITEM_Dynamite");
             tDyn.flagOnComplete = "hasDynamite";
-            tDyn.deactivateOnComplete = new[] { dynMesh };
+            if (dynMesh != null) tDyn.deactivateOnComplete = new[] { dynMesh };
 
             // Beat B11: Blast Rubble
+            Vector3 blastPos = new Vector3(-12.5f, 0f, 3f);
             GameObject blastGo = new GameObject("Trigger_BlastRubble");
             blastGo.transform.SetParent(storyRoot.transform, false);
-            blastGo.transform.position = new Vector3(-125f, baseY, 4.2f);
+            blastGo.transform.position = blastPos;
             NarrativeTrigger tBlast = blastGo.AddComponent<NarrativeTrigger>();
             tBlast.beatId = "B11";
             tBlast.mode = NarrativeTrigger.TriggerMode.Interact;
-            tBlast.interactRadius = 4.5f;
+            tBlast.interactRadius = 4.6f;
             tBlast.promptLabel = "Plant & Detonate Dynamite";
             tBlast.requiredFlags = new[] { "hasDynamite" };
             tBlast.lockedDialogue = LoadSO<DialogueData>("Dialogues/DLG_L2_RubbleLocked");
@@ -1281,52 +1862,58 @@ namespace Wildlock.Editor
             tBlast.flagOnComplete = "rubbleCleared";
             tBlast.deactivateOnComplete = new[] { rubbleCluster };
 
-            // Lift Gate blocking Z=34.5 until shortcut or detonator unlocks it
-            GameObject liftGateMesh = CreatePropBox(storyRoot.transform, "LiftSafetyGate", new Vector3(-125f, baseY + 1.8f, 34.5f), new Vector3(5.0f, 3.6f, 0.35f), MakeUrpMat(new Color(0.55f, 0.42f, 0.20f)));
+            // Lift Gate blocking X=13, Z=1 until Brass shortcut or detonator unlocks it
+            GameObject liftGateMesh = PlaceFbxNormalized($"{WT}/Modular/Doors/Cell Door.fbx", storyRoot.transform,
+                "LiftSafetyGate", new Vector3(12.2f, 0f, 1f), 90f, 3.2f);
 
-            // Beat B12a (Branch A: spareBrass): Brass at right drift
+            // Beat B12a (Branch A: spareBrass): Brass waiting in the North drift (-2, 0, 13)
+            Vector3 brassL2Pos = new Vector3(-2f, 0f, 13f);
             GameObject brassL2 = SpawnStoryNpc(storyRoot.transform, "NPC_BrassHarlan_L2",
-                "Assets/UnityTechnologies/Adam Character Pack/Guard/Guard.FBX", new Vector3(-111f, baseY, 22f), -90f);
-            CreatePointLight(brassL2.transform, "BrassLantern", Vector3.up * 2.2f, new Color(0.45f, 0.85f, 1f), 5.0f, 10f);
+                "Assets/UnityTechnologies/Adam Character Pack/Guard/Guard.FBX", brassL2Pos, -155f);
+            PlaceFbxNormalized($"{MP}/Minecart.fbx", storyRoot.transform, "BrassDriftMinecart", brassL2Pos + new Vector3(2.8f, 0f, 0f), 10f, 1.3f);
+            CreatePointLight(brassL2.transform, "BrassLantern", Vector3.up * 2.2f, new Color(0.45f, 0.85f, 1f), 5.5f, 11f);
             NarrativeTrigger tBrassL2 = brassL2.AddComponent<NarrativeTrigger>();
             tBrassL2.beatId = "B12a";
             tBrassL2.mode = NarrativeTrigger.TriggerMode.Interact;
-            tBrassL2.interactRadius = 4.0f;
+            tBrassL2.interactRadius = 4.2f;
             tBrassL2.promptLabel = "Speak with Brass Harlan";
             tBrassL2.requiredFlags = new[] { "rubbleCleared", "spareBrass" };
             tBrassL2.blockedFlags = new[] { "turnedInBrass" };
             tBrassL2.dialogue = LoadSO<DialogueData>("Dialogues/DLG_L2_BrassShortcut");
             tBrassL2.flagOnComplete = "brassShortcutOpened";
-            tBrassL2.deactivateOnComplete = new[] { liftGateMesh };
+            if (liftGateMesh != null) tBrassL2.deactivateOnComplete = new[] { liftGateMesh };
 
-            // Beat B12b (Branch B: turnedInBrass): Detonator pickup in flooded left gallery
+            // Beat B12b (Branch B: turnedInBrass): Detonator pickup in the South flooded gallery (12, 0, -9)
+            Vector3 detPos = new Vector3(12f, 0f, -9f);
             GameObject detGo = new GameObject("Trigger_Detonator");
             detGo.transform.SetParent(storyRoot.transform, false);
-            detGo.transform.position = new Vector3(-139f, baseY, 22f);
-            GameObject detProp = CreatePropBox(detGo.transform, "DetonatorProp", Vector3.up * 0.7f, new Vector3(0.5f, 0.45f, 0.5f), MakeUrpMat(new Color(0.85f, 0.65f, 0.20f), new Color(1f, 0.6f, 0.1f)));
-            CreatePointLight(detGo.transform, "DetonatorGlow", Vector3.up * 1.8f, new Color(0.35f, 0.80f, 1f), 4.5f, 9f);
+            detGo.transform.position = detPos;
+            PlaceFbxNormalized($"{MP}/Rope Coil.fbx", detGo.transform, "DetonatorRopeCoil", detPos + new Vector3(1.1f, 0f, 0f), 0f, 0.55f);
+            GameObject detProp = PlaceFbxNormalized($"{MP}/Hand Lantern.fbx", detGo.transform, "DetonatorProp", detPos, 0f, 0.65f);
+            CreatePointLight(detGo.transform, "DetonatorGlow", detPos + Vector3.up * 1.8f, new Color(0.35f, 0.80f, 1f), 5.0f, 10f);
             NarrativeTrigger tDet = detGo.AddComponent<NarrativeTrigger>();
             tDet.beatId = "B12b";
             tDet.mode = NarrativeTrigger.TriggerMode.Interact;
-            tDet.interactRadius = 3.8f;
+            tDet.interactRadius = 4.0f;
             tDet.promptLabel = "Take Emergency Detonator";
             tDet.requiredFlags = new[] { "rubbleCleared", "turnedInBrass" };
             tDet.blockedFlags = new[] { "spareBrass" };
             tDet.itemToGive = LoadSO<ItemData>("Items/ITEM_Detonator");
             tDet.documentToShow = LoadSO<JournalEntryData>("Journal/JRN_EmptyCell");
             tDet.flagOnComplete = "hasDetonator";
-            tDet.deactivateOnComplete = new[] { detProp, liftGateMesh };
+            tDet.deactivateOnComplete = liftGateMesh != null ? new[] { detProp, liftGateMesh } : new[] { detProp };
 
-            // Beat B13: Shaft Lift -> Ruby Ridge (Level 3)
+            // Beat B13: Shaft Lift -> Ruby Ridge (Level 3) at (15.5, 0, 1)
+            Vector3 liftPos = new Vector3(15.5f, 0f, 1f);
             GameObject liftGo = new GameObject("Trigger_ShaftLift");
             liftGo.transform.SetParent(storyRoot.transform, false);
-            liftGo.transform.position = new Vector3(-125f, baseY, 36.2f);
-            CreatePropBox(liftGo.transform, "LiftCageFrame", Vector3.up * 2.0f, new Vector3(4.2f, 4.0f, 3.2f), timberMat, null, false);
-            CreatePropBox(liftGo.transform, "LiftCoreRuby", new Vector3(1.5f, 1.4f, -1.2f), Vector3.one * 0.45f, rubyMat);
+            liftGo.transform.position = liftPos;
+            PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", liftGo.transform, "ShaftLiftPortal", liftPos, 90f, 3.8f);
+            PlaceFbxNormalized($"{MP}/Wooden Mine Ladder.fbx", liftGo.transform, "ShaftLiftLadder", liftPos + new Vector3(0.8f, 0f, 1.1f), 90f, 3.5f, null, false);
             NarrativeTrigger tLift = liftGo.AddComponent<NarrativeTrigger>();
             tLift.beatId = "B13";
             tLift.mode = NarrativeTrigger.TriggerMode.Interact;
-            tLift.interactRadius = 4.2f;
+            tLift.interactRadius = 4.4f;
             tLift.promptLabel = "Ascend Lift to Ruby Ridge (Chapter III)";
             tLift.requiredFlags = new[] { "rubbleCleared" };
             tLift.requiredAnyFlags = new[] { "brassShortcutOpened", "hasDetonator" };
@@ -1339,42 +1926,29 @@ namespace Wildlock.Editor
             EditorSceneManager.SaveScene(scene, scenePath);
             return scenePath;
         }
-
-        private static void CreateTunnelSegment(Transform parent, string name, Vector3 center, float width, float height, float length, Material floorMat, Material wallMat, Material timberMat, bool capNorth = true, bool capSouth = true)
-        {
-            GameObject seg = new GameObject(name);
-            seg.transform.SetParent(parent, false);
-            seg.transform.position = Vector3.zero;
-
-            CreatePropBox(seg.transform, "Floor", new Vector3(center.x, center.y - 0.5f, center.z), new Vector3(width + 4f, 1.0f, length + 4f), floorMat);
-            CreatePropBox(seg.transform, "Ceiling", new Vector3(center.x, center.y + height + 0.5f, center.z), new Vector3(width + 4f, 1.0f, length + 4f), wallMat);
-            CreatePropBox(seg.transform, "WallWest", new Vector3(center.x - width * 0.5f - 0.5f, center.y + height * 0.5f, center.z), new Vector3(1.0f, height, length + 2f), wallMat);
-            CreatePropBox(seg.transform, "WallEast", new Vector3(center.x + width * 0.5f + 0.5f, center.y + height * 0.5f, center.z), new Vector3(1.0f, height, length + 2f), wallMat);
-            if (capNorth)
-                CreatePropBox(seg.transform, "WallNorth", new Vector3(center.x, center.y + height * 0.5f, center.z + length * 0.5f + 0.5f), new Vector3(width + 2f, height, 1.0f), wallMat);
-            if (capSouth)
-                CreatePropBox(seg.transform, "WallSouth", new Vector3(center.x, center.y + height * 0.5f, center.z - length * 0.5f - 0.5f), new Vector3(width + 2f, height, 1.0f), wallMat);
-
-            for (float z = -length * 0.4f; z <= length * 0.4f; z += 10f)
-            {
-                CreatePropBox(seg.transform, "TimberBeam", new Vector3(center.x, center.y + height - 0.35f, center.z + z), new Vector3(width, 0.38f, 0.38f), timberMat);
-            }
-        }
         #endregion
 
         #region Level 3: Showdown at Ruby Ridge
-        private static string BuildLevel3Scene(StoryDatabase db, GameObject uiPrefab)
+        private static string BuildLevel3Scene(StoryDatabase db, GameObject uiPrefab, RuntimeAnimatorController gunslingerCtrl)
         {
+            const string WT = "Assets/Art/Environments/WesternTown/Low Poly Wild West";
+            const string MP = "Assets/Art/Environments/MineProps/FBX";
+
             string scenePath = $"{ScenesDir}/Level3_RubyRidge.unity";
             Scene scene = OpenFreshLevelCopy(scenePath);
             InstantiateStoryUI(uiPrefab);
 
-            // Clear town urban buildings so the ridge opens into the red canyon vista & Mother Vein mine
-            string[] hideTown = { "saloon_marmoset", "generalstorenoglass", "Water Tower Water Tanker", "Sign_final_attempt", "player", "player (1)", "player (2)", "player (3)" };
+            // Clear town urban buildings and primitive arena clutter so the ridge opens cleanly onto the red canyon vista & Mother Vein mine
+            string[] hideTown =
+            {
+                "saloon_marmoset", "generalstorenoglass", "Water Tower Water Tanker", "Sign_final_attempt",
+                "Interactive_Arena_Mechanics", "Sheriff_Adam (Duo Partner)",
+                "player", "player (1)", "player (2)", "player (3)"
+            };
             foreach (string n in hideTown)
             {
                 GameObject go = GameObject.Find(n);
-                if (go != null) go.SetActive(false);
+                if (go != null) UnityEngine.Object.DestroyImmediate(go);
             }
 
             WildlockGameManager gm = UnityEngine.Object.FindAnyObjectByType<WildlockGameManager>();
@@ -1383,11 +1957,13 @@ namespace Wildlock.Editor
                 gm.targetGemsForCountdown = 10;
                 gm.gemSpawnInterval = 4.2f;
                 gm.showdownCountdownDuration = 28.0f;
+                gm.sheriffArmoryGate = null;
             }
 
             WildlockPlayerController pc = UnityEngine.Object.FindAnyObjectByType<WildlockPlayerController>();
             if (pc != null)
             {
+                AssignGunslingerControllerToPlayer(pc, gunslingerCtrl);
                 Vector3 sp = SnapToGround(new Vector3(-124.5f, 0.2f, -29.5f), 0.1f);
                 pc.transform.SetPositionAndRotation(sp + Vector3.up * 0.05f, Quaternion.identity);
             }
@@ -1401,15 +1977,21 @@ namespace Wildlock.Editor
                 ("L3_EndCliffhanger", new Vector3(-125f, 16f, -10f), new Vector3(22f, -15f, 0f))
             });
 
-            // Lu Vance's Camp & Environmental Storytelling (burn mark + ruby crates + camp lantern)
+            // Real Lu Vance Western Campsite & Canyon Props (replaces primitive camp table/crates)
             GameObject campRoot = new GameObject("LuCamp_Environment");
             campRoot.transform.SetParent(storyRoot.transform, false);
-            Material woodMat = MakeUrpMat(new Color(0.35f, 0.22f, 0.13f));
-            Material rubyMat = MakeUrpMat(new Color(0.98f, 0.12f, 0.22f), new Color(1f, 0.10f, 0.20f) * 2.5f);
 
-            Vector3 campCenter = SnapToGround(new Vector3(-114.5f, 0f, -16.5f), 0f);
-            CreatePropBox(campRoot.transform, "Env_CampTable", campCenter + Vector3.up * 0.45f, new Vector3(1.8f, 0.9f, 1.1f), woodMat);
-            CreatePropBox(campRoot.transform, "Env_StolenRubyCrate", campCenter + new Vector3(-2.1f, 0.5f, 1.2f), new Vector3(1.1f, 1.0f, 1.1f), rubyMat);
+            Vector3 campCenter = SnapToGround(new Vector3(-113.5f, 0f, -16.5f), 0f);
+            PlaceFbxNormalized("Assets/Art/Environments/Camp/source/arlowesterncampsite.fbx", campRoot.transform,
+                "OutlawWesternCampsite", campCenter, -30f, 4.2f);
+            PlaceFbxNormalized($"{WT}/Transportation/Stagecoach.fbx", campRoot.transform, "CampStagecoach", new Vector3(-104.5f, 0f, -21.0f), -60f, 2.7f);
+            PlaceFbxNormalized($"{WT}/Transportation/Cart B.fbx", campRoot.transform, "CampSupplyCart", new Vector3(-119.5f, 0f, -14.5f), 25f, 1.8f);
+            PlaceFbxNormalized($"{WT}/Clutter/Dynamite B.fbx", campRoot.transform, "MotherVeinDetCharges", new Vector3(-133.2f, 0f, 5.1f), 0f, 0.55f, null, false);
+            PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", campRoot.transform, "MotherVeinPortal", new Vector3(-134f, 0f, 8.8f), 0f, 4.2f);
+            PlaceFbxNormalized($"{MP}/Gold Ore Rock.fbx", campRoot.transform, "MotherVeinOre1", new Vector3(-137.0f, 0f, 4.5f), 25f, 1.8f);
+            PlaceFbxNormalized($"{MP}/Stalagmite Cluster.fbx", campRoot.transform, "RidgeRocks1", new Vector3(-104.0f, 0f, 7.0f), 0f, 2.5f);
+            PlaceFbxNormalized($"{WT}/Nature/Cactus A.fbx", campRoot.transform, "RidgeCactus1", new Vector3(-145.0f, 0f, -20.0f), 0f, 2.5f);
+            PlaceFbxNormalized($"{WT}/Nature/Cactus D.fbx", campRoot.transform, "RidgeCactus2", new Vector3(-102.0f, 0f, -28.0f), 45f, 2.2f);
             CreatePointLight(campRoot.transform, "CampfireGlow", campCenter + new Vector3(1.6f, 1.2f, -1.5f), new Color(1f, 0.42f, 0.15f), 7f, 14f);
 
             // Friendly Brass NPC when spareBrass flag was chosen in Level 1
@@ -1440,17 +2022,18 @@ namespace Wildlock.Editor
             // Beat B15: Lu's Ledger at Camp
             GameObject ledgerGo = new GameObject("Trigger_LuLedger");
             ledgerGo.transform.SetParent(storyRoot.transform, false);
-            ledgerGo.transform.position = campCenter + Vector3.up * 0.9f;
-            GameObject ledgerProp = CreatePropBox(ledgerGo.transform, "ContractPapers", Vector3.zero, new Vector3(0.55f, 0.06f, 0.42f), MakeUrpMat(Color.white, new Color(0.9f, 0.7f, 0.3f)));
+            ledgerGo.transform.position = campCenter;
+            GameObject ledgerProp = PlaceFbxNormalized($"{WT}/Clutter/Table A.fbx", ledgerGo.transform, "CampLedgerTable", campCenter, 12f, 0.85f);
+            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", ledgerGo.transform, "CampTableLantern", campCenter + new Vector3(0.2f, 0.85f, 0f), 0f, 0.45f, null, false);
             NarrativeTrigger tLedger = ledgerGo.AddComponent<NarrativeTrigger>();
             tLedger.beatId = "B15";
             tLedger.mode = NarrativeTrigger.TriggerMode.Interact;
-            tLedger.interactRadius = 3.6f;
+            tLedger.interactRadius = 4.0f;
             tLedger.promptLabel = "Inspect Lu Vance's Syndicate Contract";
             tLedger.requiredFlags = new[] { "arrivedRidge" };
             tLedger.documentToShow = LoadSO<JournalEntryData>("Journal/JRN_LuLedger");
             tLedger.flagOnComplete = "foundLuLedger";
-            tLedger.deactivateOnComplete = new[] { ledgerProp };
+            if (ledgerProp != null) tLedger.deactivateOnComplete = new[] { ledgerProp };
 
             // Beat B16: ZoneEnter confrontation with Lu (choice-branched dialogue)
             Vector3 zonePos = SnapToGround(new Vector3(-126f, 0f, -11.5f), 0f);

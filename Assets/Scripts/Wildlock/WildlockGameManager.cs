@@ -137,14 +137,25 @@ namespace Wildlock
                 rubyMat.SetColor("_EmissionColor", new Color(0.95f, 0.05f, 0.18f) * 2.2f);
             }
 
-            // Build faceted crystal visual
-            GameObject core = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            core.name = "RubyCrystalMesh";
-            core.transform.SetParent(gemGo.transform, false);
-            core.transform.localScale = new Vector3(0.42f, 0.58f, 0.42f);
-            core.transform.localRotation = Quaternion.Euler(45f, 45f, 0f);
-            Destroy(core.GetComponent<Collider>());
-            core.GetComponent<Renderer>().material = rubyMat;
+            GameObject gemPrefab = Resources.Load<GameObject>("Weapons/RubyGemVisual");
+            if (gemPrefab != null)
+            {
+                GameObject core = Instantiate(gemPrefab, gemGo.transform, false);
+                core.name = "RubyCrystalMesh";
+                core.transform.localPosition = Vector3.zero;
+                foreach (Collider c in core.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            }
+            else
+            {
+                // Fallback faceted crystal visual when prefab is absent
+                GameObject core = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                core.name = "RubyCrystalMesh";
+                core.transform.SetParent(gemGo.transform, false);
+                core.transform.localScale = new Vector3(0.42f, 0.58f, 0.42f);
+                core.transform.localRotation = Quaternion.Euler(45f, 45f, 0f);
+                Destroy(core.GetComponent<Collider>());
+                core.GetComponent<Renderer>().material = rubyMat;
+            }
 
             Light glow = gemGo.AddComponent<Light>();
             glow.type = LightType.Point;

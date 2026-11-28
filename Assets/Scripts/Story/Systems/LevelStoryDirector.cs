@@ -50,6 +50,12 @@ namespace Wildlock.Story
                 WildlockGameManager.Instance.showChecklistOverlay = false;
             }
 
+            if (WildlockPlayerController.Instance != null)
+            {
+                WildlockPlayerController.Instance.LockToCharacterSkin("Adam");
+            }
+
+            CleanUpArenaPrimitives();
             LevelTransitionManager.Instance?.CaptureLevelSnapshot(levelData);
             ApplyLightingPreset();
             StartLevelAudio();
@@ -120,6 +126,54 @@ namespace Wildlock.Story
                 if (allyBrassOnSpare.activeSelf != active)
                 {
                     allyBrassOnSpare.SetActive(active);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Removes unnecessary Assignment 2 primitive arena clutter (spheres, cylinders, jump pads,
+        /// lever orbs, rising cubes, duplicate Sheriff Adam, and placeholder grave/bar blocks) at chapter start
+        /// while ensuring Level 1 has street-level ruby pickups so the 5-gem beat plays smoothly.
+        /// </summary>
+        private void CleanUpArenaPrimitives()
+        {
+            string[] clutterNames =
+            {
+                "Interactive_Arena_Mechanics",
+                "Sheriff_Adam (Duo Partner)",
+                "player",
+                "player (1)",
+                "player (2)",
+                "player (3)",
+                "Env_GraveMound",
+                "Env_GraveCrossV",
+                "Env_GraveCrossH",
+                "BarCounterMarker"
+            };
+
+            foreach (string goName in clutterNames)
+            {
+                GameObject go = GameObject.Find(goName);
+                if (go != null) go.SetActive(false);
+            }
+
+            WildlockGameManager gm = WildlockGameManager.Instance;
+            if (gm != null)
+            {
+                gm.sheriffArmoryGate = null;
+                if (enableLevel1GemBridge)
+                {
+                    Vector3[] streetRubies =
+                    {
+                        new Vector3(-118.5f, 0.65f, -8.5f),
+                        new Vector3(-124.5f, 0.65f, -4.0f),
+                        new Vector3(-129.5f, 0.65f, 1.5f),
+                        new Vector3(-133.0f, 0.65f, -12.0f)
+                    };
+                    foreach (Vector3 pos in streetRubies)
+                    {
+                        gm.SpawnCollectibleGemAt(pos);
+                    }
                 }
             }
         }

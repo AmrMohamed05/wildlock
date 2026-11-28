@@ -16,6 +16,16 @@
   - **Droplets in a Cave** (`Amb_CaveDrips.mp3`, originally `dragon-studio-droplets-in-a-cave-482871.mp3`) by Dragon Studio — Pixabay Content License.
 - **Character Portraits (`Assets/Art/Portraits/`)**:
   - `Portrait_Adam.png`, `Portrait_Silas.png`, `Portrait_Brass.png`, `Portrait_Lu.png` — AI-generated character concept portraits cropped and prepared by Amr Mohamed Salah Abdelhalim for academic use.
+- **3D Environments, Props, Weapons & Character Animations (`Assets/Art/Environments/`, `Assets/Art/Weapons/`, `Assets/Art/Animations/Mixamo/`, `Assets/LoafbrrAssets/`)**:
+  - **Saloon Modular Interior (Assembled)** (`Assets/Art/Environments/SaloonInterior/`) by Lauren D (`@lollidrops`, Sketchfab) — Creative Commons Attribution (CC-BY).
+  - **Wild West Saloon** (`Assets/Art/Environments/Saloon/`) via Sketchfab — Creative Commons Attribution (CC-BY).
+  - **Saloon Doors** (`Assets/Art/Environments/SaloonDoors/`) via Sketchfab — Creative Commons Attribution (CC-BY).
+  - **Low Poly Wild West Pack** (`Assets/Art/Environments/WesternTown/`) by Anker's Assets (`ankersassets.itch.io/low-poly-wild-west`) — Free Environment Pack.
+  - **Mines and Cave Set** (`Assets/LoafbrrAssets/MInesAndCaveSet/`) by Loafbrr (Unity Asset Store) — Standard Unity Asset Store EULA (Free).
+  - **Low Poly Mining & Cave Asset Pack (30 Free 3D Models)** (`Assets/Art/Environments/MineProps/`) by `dglopez` (`dglopez.itch.io/low-poly-mining-cave-asset-pack-30-free-3d-models`) — Free End-Product License.
+  - **Free Low Poly Western Campsite** (`Assets/Art/Environments/Camp/`) via Sketchfab — Creative Commons Attribution (CC-BY).
+  - **Colt SAA Peacemaker Textures & Revolver Mesh** (`Assets/Art/Weapons/`) — PBR texture set from Sketchfab CC-BY + custom low-poly `ColtPeacemaker.obj`.
+  - **Gunslinger Locomotion & Pistol Combat Animations** (`Assets/Art/Animations/Mixamo/`: `Pistol Idle`, `Pistol Walk`, `Pistol Run`, `Shooting Pistol`, `Shooting`, `Reloading`) — Adobe Mixamo (Free Royalty-Free License).
 
 ## Reused Prototype Assets (Assignments 1 & 2)
 - **Adam Character Pack** (`Assets/UnityTechnologies/Adam Character Pack/`) — Unity Technologies (Standard Unity Asset Store EULA).

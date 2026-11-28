@@ -796,7 +796,13 @@ namespace Wildlock.Editor
             ctrl.firstPersonEyeTarget = fpsEye.transform;
             ctrl.weaponMuzzlePoint = muzzle.transform;
             ctrl.characterSkins = skins.ToArray();
-            ctrl.activeSkinIndex = 0;
+            ctrl.allowSkinSwap = false;
+            int adamIdx = skins.FindIndex(s => s != null && s.name.Contains("Adam"));
+            ctrl.activeSkinIndex = adamIdx >= 0 ? adamIdx : 0;
+            for (int i = 0; i < skins.Count; i++)
+            {
+                skins[i].SetActive(i == ctrl.activeSkinIndex);
+            }
 
             return ctrl;
         }
@@ -1006,7 +1012,7 @@ namespace Wildlock.Editor
             }
         }
 
-        private static void ConfigureAdamCharacter(GameObject inst)
+        internal static void ConfigureAdamCharacter(GameObject inst)
         {
             const string matDir = "Assets/UnityTechnologies/Adam Character Pack/Adam/Materials/";
             Material armsMetal = AssetDatabase.LoadAssetAtPath<Material>(matDir + "Adam_Arms_metal.mat");

@@ -39,9 +39,11 @@ namespace Wildlock
         public float totemCooldown = 0f;
         public float dynamiteCooldown = 0f;
 
-        [Header("Swappable Character Skins (Press M)")]
+        [Header("Swappable Character Skins (Disabled when allowSkinSwap is false)")]
         public GameObject[] characterSkins;
         public int activeSkinIndex;
+        [Tooltip("When false, locks the player to Adam and disables pressing M to cycle skins.")]
+        public bool allowSkinSwap = false;
 
         [Header("Playable Arena Bounds")]
         public float minBoundX = -153.5f;
@@ -54,12 +56,14 @@ namespace Wildlock
 
         private CharacterController _controller;
         private Animator _animator;
+        private WildlockGunslingerRig _gunslingerRig;
         private LineRenderer _bulletTracer;
         private float _yaw;
         private float _pitch;
         private float _verticalVelocity;
         private float _fireTimer;
         private float _aimFaceTimer;
+        private float _smoothedAnimSpeed;
         private Vector3 _spawnPosition;
         private Quaternion _spawnRotation;
 
@@ -68,6 +72,10 @@ namespace Wildlock
         private int _animJumpHash;
         private int _animFreeFallHash;
         private int _animMotionSpeedHash;
+        private int _animShootHash;
+        private int _animReloadHash;
+        private bool _hasShootParam;
+        private bool _hasReloadParam;
 
         private void Awake()
         {
@@ -81,7 +89,14 @@ namespace Wildlock
             _spawnRotation = transform.rotation;
             _yaw = transform.eulerAngles.y;
 
-            RefreshAnimatorReference();
+            if (!allowSkinSwap)
+            {
+                LockToCharacterSkin("Adam");
+            }
+            else
+            {
+                RefreshAnimatorReference();
+            }
             SetupBulletTracer();
 
             Cursor.lockState = CursorLockMode.Locked;
@@ -100,11 +115,66 @@ namespace Wildlock
             }
 
             _animator = GetComponentInChildren<Animator>(false);
+            if (_animator != null)
+            {
+                _gunslingerRig = _animator.GetComponent<WildlockGunslingerRig>();
+                if (_gunslingerRig == null) _gunslingerRig = _animator.gameObject.AddComponent<WildlockGunslingerRig>();
+                _gunslingerRig.Initialize(this);
+            }
+
             _animSpeedHash = Animator.StringToHash("Speed");
             _animGroundedHash = Animator.StringToHash("Grounded");
             _animJumpHash = Animator.StringToHash("Jump");
             _animFreeFallHash = Animator.StringToHash("FreeFall");
             _animMotionSpeedHash = Animator.StringToHash("MotionSpeed");
+            _animShootHash = Animator.StringToHash("Shoot");
+            _animReloadHash = Animator.StringToHash("Reload");
+            _hasShootParam = HasAnimatorParameter(_animator, _animShootHash);
+            _hasReloadParam = HasAnimatorParameter(_animator, _animReloadHash);
+        }
+
+        private static bool HasAnimatorParameter(Animator anim, int hash)
+        {
+            if (anim == null || anim.runtimeAnimatorController == null) return false;
+            foreach (AnimatorControllerParameter p in anim.parameters)
+            {
+                if (p.nameHash == hash) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Locks the active playable skin to the entry matching skinKeyword (default "Adam") and disables cycling.
+        /// </summary>
+        public void LockToCharacterSkin(string skinKeyword = "Adam")
+        {
+            allowSkinSwap = false;
+            if (characterSkins == null || characterSkins.Length == 0)
+            {
+                RefreshAnimatorReference();
+                return;
+            }
+
+            int matched = -1;
+            for (int i = 0; i < characterSkins.Length; i++)
+            {
+                if (characterSkins[i] != null &&
+                    characterSkins[i].name.IndexOf(skinKeyword, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    matched = i;
+                    break;
+                }
+            }
+
+            if (matched < 0) matched = Mathf.Clamp(activeSkinIndex, 0, characterSkins.Length - 1);
+            activeSkinIndex = matched;
+
+            for (int i = 0; i < characterSkins.Length; i++)
+            {
+                if (characterSkins[i] != null) characterSkins[i].SetActive(i == activeSkinIndex);
+            }
+
+            RefreshAnimatorReference();
         }
 
         private void SetupBulletTracer()
@@ -280,11 +350,15 @@ namespace Wildlock
                 RespawnAtBase();
             }
 
-            // Update Animator parameters
+            // Update Animator parameters with smooth speed damping for natural Idle <-> Walk <-> Run blends
+            _smoothedAnimSpeed = Mathf.MoveTowards(_smoothedAnimSpeed, targetSpeed, Time.deltaTime * 14f);
             if (_animator != null)
             {
-                _animator.SetFloat(_animSpeedHash, targetSpeed);
-                _animator.SetFloat(_animMotionSpeedHash, 1f);
+                float motionScale = targetSpeed > 0.05f
+                    ? Mathf.Clamp(_smoothedAnimSpeed / Mathf.Max(0.1f, targetSpeed), 0.75f, 1.15f)
+                    : 1f;
+                _animator.SetFloat(_animSpeedHash, _smoothedAnimSpeed);
+                _animator.SetFloat(_animMotionSpeedHash, motionScale);
                 _animator.SetBool(_animGroundedHash, isGrounded);
                 _animator.SetBool(_animFreeFallHash, !isGrounded && _verticalVelocity < -3f);
             }
@@ -382,20 +456,20 @@ namespace Wildlock
                 ThrowDynamite();
             }
 
-            // 'Q' Deploy Sheriff Auto-Turret
-            if (kb.qKey.wasPressedThisFrame && turretCooldown <= 0f)
+            // 'Q' Deploy Sheriff Auto-Turret (arena mode only)
+            if (allowSkinSwap && kb.qKey.wasPressedThisFrame && turretCooldown <= 0f)
             {
                 DeployAutoTurret();
             }
 
-            // 'H' Deploy Frontier Healing Totem
-            if (kb.hKey.wasPressedThisFrame && totemCooldown <= 0f)
+            // 'H' Deploy Frontier Healing Totem (arena mode only)
+            if (allowSkinSwap && kb.hKey.wasPressedThisFrame && totemCooldown <= 0f)
             {
                 DeployHealingTotem();
             }
 
-            // 'M' Cycle Character Skin (Starter Armature / Adam / Guard / Lu)
-            if (kb.mKey.wasPressedThisFrame)
+            // 'M' Cycle Character Skin (only when allowSkinSwap is enabled)
+            if (allowSkinSwap && kb.mKey.wasPressedThisFrame)
             {
                 CycleCharacterSkin();
             }
@@ -416,6 +490,8 @@ namespace Wildlock
             _fireTimer = fireRateCooldown;
             _aimFaceTimer = 0.6f;
             transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+            if (_animator != null && _hasShootParam) _animator.SetTrigger(_animShootHash);
+            _gunslingerRig?.NotifyFire();
 
             Vector3 muzzlePos = weaponMuzzlePoint != null
                 ? weaponMuzzlePoint.position
@@ -481,6 +557,8 @@ namespace Wildlock
         private IEnumerator ReloadRoutine()
         {
             isReloading = true;
+            if (_animator != null && _hasReloadParam) _animator.SetTrigger(_animReloadHash);
+            _gunslingerRig?.NotifyReload(1.0f);
             WildlockAudioSynth.PlaySoundAt(transform.position, WildlockAudioSynth.SoundType.SwitchFlip, 0.55f);
             yield return new WaitForSeconds(1.0f);
             currentAmmo = maxAmmo;
@@ -501,19 +579,35 @@ namespace Wildlock
             dynamiteCooldown = 5.0f;
             Vector3 spawnPos = transform.position + Vector3.up * 1.45f + transform.forward * 0.8f;
 
-            GameObject dyn = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            dyn.name = "LitDynamiteStick";
-            dyn.transform.position = spawnPos;
-            dyn.transform.localScale = new Vector3(0.14f, 0.28f, 0.14f);
-            dyn.transform.rotation = Random.rotation;
-
-            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Renderer r = dyn.GetComponent<Renderer>();
-            if (r != null && urpLit != null)
+            GameObject dynPrefab = Resources.Load<GameObject>("Weapons/ThrownDynamite");
+            GameObject dyn;
+            if (dynPrefab != null)
             {
-                Material m = new Material(urpLit);
-                m.color = new Color(0.85f, 0.12f, 0.10f);
-                r.material = m;
+                dyn = Instantiate(dynPrefab, spawnPos, Random.rotation);
+                dyn.name = "LitDynamiteStick";
+            }
+            else
+            {
+                dyn = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                dyn.name = "LitDynamiteStick";
+                dyn.transform.position = spawnPos;
+                dyn.transform.localScale = new Vector3(0.14f, 0.28f, 0.14f);
+                dyn.transform.rotation = Random.rotation;
+
+                Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Renderer r = dyn.GetComponent<Renderer>();
+                if (r != null && urpLit != null)
+                {
+                    Material m = new Material(urpLit);
+                    m.color = new Color(0.85f, 0.12f, 0.10f);
+                    r.material = m;
+                }
+            }
+
+            if (dyn.GetComponent<Collider>() == null)
+            {
+                SphereCollider sc = dyn.AddComponent<SphereCollider>();
+                sc.radius = 0.22f;
             }
 
             Light fuseLight = dyn.AddComponent<Light>();
@@ -642,7 +736,7 @@ namespace Wildlock
 
         public void CycleCharacterSkin()
         {
-            if (characterSkins == null || characterSkins.Length == 0) return;
+            if (!allowSkinSwap || characterSkins == null || characterSkins.Length == 0) return;
 
             activeSkinIndex = (activeSkinIndex + 1) % characterSkins.Length;
             for (int i = 0; i < characterSkins.Length; i++)
