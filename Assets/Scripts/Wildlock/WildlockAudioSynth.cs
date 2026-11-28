@@ -9,6 +9,31 @@ namespace Wildlock
     public static class WildlockAudioSynth
     {
         private static Material _cachedParticleMaterial;
+        private static Texture2D _softGlowTexture;
+
+        private static Texture2D GetSoftGlowTexture()
+        {
+            if (_softGlowTexture != null) return _softGlowTexture;
+            const int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "Wildlock_SoftParticleCircle";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Pow(Mathf.Clamp01(1f - dist), 2.2f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply(false, true);
+            _softGlowTexture = tex;
+            return _softGlowTexture;
+        }
 
         public static Material GetUrpParticleMaterial()
         {
@@ -18,8 +43,19 @@ namespace Wildlock
             if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
             if (shader == null) shader = Shader.Find("Sprites/Default");
 
-            _cachedParticleMaterial = new Material(shader);
-            _cachedParticleMaterial.name = "Wildlock_URP_ParticleMat";
+            Material m = new Material(shader);
+            m.name = "Wildlock_URP_ParticleMat";
+            Texture2D glowTex = GetSoftGlowTexture();
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", glowTex);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", glowTex);
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
+            if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = 3000;
+            _cachedParticleMaterial = m;
             return _cachedParticleMaterial;
         }
 
@@ -150,7 +186,7 @@ namespace Wildlock
             return clip;
         }
 
-        public static void SpawnParticleBurst(Vector3 position, Color startColor, Color endColor, int count = 22, float speed = 4.5f, float size = 0.22f, float lifetime = 0.65f)
+        public static void SpawnParticleBurst(Vector3 position, Color startColor, Color endColor, int count = 22, float speed = 4.5f, float size = 0.14f, float lifetime = 0.65f)
         {
             GameObject fxGo = new GameObject("Wildlock_ParticleBurst");
             fxGo.transform.position = position;

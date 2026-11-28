@@ -222,6 +222,10 @@ namespace Wildlock
 
         private void LateUpdate()
         {
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+            if (_animator != null && _animator.applyRootMotion) _animator.applyRootMotion = false;
+
             if (_gunRoot == null) EnsureRevolverModel();
             if (_gunRoot == null) return;
 

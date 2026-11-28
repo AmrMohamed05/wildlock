@@ -16,10 +16,23 @@ namespace Wildlock.Editor
     {
         private const string FlagPath = "Temp/RunA3Upgrade.flag";
         private const string DonePath = "Temp/RunA3Upgrade.done";
+        private static double _nextPollTime;
 
         static Assignment3AutoTrigger()
         {
             EditorApplication.delayCall += CheckFlagAndRun;
+            EditorApplication.update += PollFlag;
+        }
+
+        private static void PollFlag()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (now < _nextPollTime) return;
+            _nextPollTime = now + 1.0;
+            if (!EditorApplication.isCompiling && File.Exists(FlagPath))
+            {
+                CheckFlagAndRun();
+            }
         }
 
         private static void CheckFlagAndRun()

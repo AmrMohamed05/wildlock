@@ -64,6 +64,9 @@ namespace Wildlock
         private float _fireTimer;
         private float _aimFaceTimer;
         private float _smoothedAnimSpeed;
+        private float _rotationVelocity;
+        private Vector3 _smoothedCamPivotPos;
+        private bool _camPivotInitialized;
         private Vector3 _spawnPosition;
         private Quaternion _spawnRotation;
 
@@ -81,6 +84,12 @@ namespace Wildlock
         {
             Instance = this;
             _controller = GetComponent<CharacterController>();
+            if (_controller != null)
+            {
+                _controller.minMoveDistance = 0f;
+                _controller.skinWidth = 0.04f;
+                _controller.stepOffset = 0.35f;
+            }
         }
 
         private void Start()
@@ -98,9 +107,28 @@ namespace Wildlock
                 RefreshAnimatorReference();
             }
             SetupBulletTracer();
+            SnapCameraFollowTarget();
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+        }
+
+        /// <summary>
+        /// Immediately synchronizes the camera follow targets after spawn, respawn, or teleports.
+        /// </summary>
+        public void SnapCameraFollowTarget()
+        {
+            _smoothedCamPivotPos = transform.position + Vector3.up * 1.48f;
+            _camPivotInitialized = true;
+            Quaternion lookRot = Quaternion.Euler(_pitch, _yaw, 0f);
+            if (cameraFollowTarget != null)
+            {
+                cameraFollowTarget.SetPositionAndRotation(_smoothedCamPivotPos, lookRot);
+            }
+            if (firstPersonEyeTarget != null)
+            {
+                firstPersonEyeTarget.rotation = lookRot;
+            }
         }
 
         public void RefreshAnimatorReference()
@@ -275,15 +303,6 @@ namespace Wildlock
             _yaw += lookInput.x;
             _pitch = Mathf.Clamp(_pitch - lookInput.y, -45f, 70f);
 
-            if (cameraFollowTarget != null)
-            {
-                cameraFollowTarget.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
-            }
-            if (firstPersonEyeTarget != null)
-            {
-                firstPersonEyeTarget.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
-            }
-
             // Ground check & gravity
             bool isGrounded = _controller.isGrounded;
             if (isGrounded && _verticalVelocity < 0f)
@@ -307,27 +326,25 @@ namespace Wildlock
             float targetSpeed = (moveInput.sqrMagnitude > 0.01f) ? (sprintPressed ? sprintSpeed : walkSpeed) : 0f;
             Vector3 moveDirection = Vector3.zero;
 
+            bool lockToCameraYaw = _aimFaceTimer > 0f ||
+                                   (WildlockCameraDirector.Instance != null &&
+                                    (WildlockCameraDirector.Instance.currentMode == WildlockCameraDirector.CameraMode.FirstPerson ||
+                                     WildlockCameraDirector.Instance.isAimingDownSights));
+
             if (moveInput.sqrMagnitude > 0.01f)
             {
                 Vector3 inputDir = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
                 float targetRotY = Mathf.Atan2(inputDir.x, inputDir.z) * Mathf.Rad2Deg + _yaw;
                 moveDirection = Quaternion.Euler(0f, targetRotY, 0f) * Vector3.forward;
 
-                // In 3rd person, rotate character toward movement (or camera yaw when aiming/FPS/firing/backpedalling)
-                bool lockToCameraYaw = _aimFaceTimer > 0f || moveInput.y < -0.1f ||
-                                       (WildlockCameraDirector.Instance != null &&
-                                        (WildlockCameraDirector.Instance.currentMode == WildlockCameraDirector.CameraMode.FirstPerson ||
-                                         WildlockCameraDirector.Instance.isAimingDownSights));
-
                 float desiredBodyYaw = lockToCameraYaw ? _yaw : targetRotY;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, desiredBodyYaw, 0f), Time.deltaTime * 12f);
+                float newYaw = Mathf.SmoothDampAngle(transform.eulerAngles.y, desiredBodyYaw, ref _rotationVelocity, 0.085f);
+                transform.rotation = Quaternion.Euler(0f, newYaw, 0f);
             }
-            else if (_aimFaceTimer > 0f ||
-                     (WildlockCameraDirector.Instance != null &&
-                      (WildlockCameraDirector.Instance.currentMode == WildlockCameraDirector.CameraMode.FirstPerson ||
-                       WildlockCameraDirector.Instance.isAimingDownSights)))
+            else if (lockToCameraYaw)
             {
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, _yaw, 0f), Time.deltaTime * 14f);
+                float newYaw = Mathf.SmoothDampAngle(transform.eulerAngles.y, _yaw, ref _rotationVelocity, 0.065f);
+                transform.rotation = Quaternion.Euler(0f, newYaw, 0f);
             }
 
             Vector3 velocity = moveDirection * targetSpeed + new Vector3(0f, _verticalVelocity, 0f);
@@ -350,17 +367,43 @@ namespace Wildlock
                 RespawnAtBase();
             }
 
-            // Update Animator parameters with smooth speed damping for natural Idle <-> Walk <-> Run blends
-            _smoothedAnimSpeed = Mathf.MoveTowards(_smoothedAnimSpeed, targetSpeed, Time.deltaTime * 14f);
+            // Update Animator parameters smoothly with constant MotionSpeed=1 so walk/run cadence never pulses
+            _smoothedAnimSpeed = Mathf.MoveTowards(_smoothedAnimSpeed, targetSpeed, Time.deltaTime * 18f);
             if (_animator != null)
             {
-                float motionScale = targetSpeed > 0.05f
-                    ? Mathf.Clamp(_smoothedAnimSpeed / Mathf.Max(0.1f, targetSpeed), 0.75f, 1.15f)
-                    : 1f;
                 _animator.SetFloat(_animSpeedHash, _smoothedAnimSpeed);
-                _animator.SetFloat(_animMotionSpeedHash, motionScale);
+                _animator.SetFloat(_animMotionSpeedHash, 1f);
                 _animator.SetBool(_animGroundedHash, isGrounded);
                 _animator.SetBool(_animFreeFallHash, !isGrounded && _verticalVelocity < -3f);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            Quaternion lookRot = Quaternion.Euler(_pitch, _yaw, 0f);
+
+            if (cameraFollowTarget != null)
+            {
+                Vector3 targetPivot = transform.position + Vector3.up * 1.48f;
+                if (!_camPivotInitialized || (targetPivot - _smoothedCamPivotPos).sqrMagnitude > 16f)
+                {
+                    _smoothedCamPivotPos = targetPivot;
+                    _camPivotInitialized = true;
+                }
+                else
+                {
+                    // Lock XZ tightly so strafe/walk feels crisp while smoothing vertical step/collider micro-bounces
+                    _smoothedCamPivotPos.x = targetPivot.x;
+                    _smoothedCamPivotPos.z = targetPivot.z;
+                    _smoothedCamPivotPos.y = Mathf.Lerp(_smoothedCamPivotPos.y, targetPivot.y, 1f - Mathf.Exp(-20f * Time.deltaTime));
+                }
+
+                cameraFollowTarget.SetPositionAndRotation(_smoothedCamPivotPos, lookRot);
+            }
+
+            if (firstPersonEyeTarget != null)
+            {
+                firstPersonEyeTarget.rotation = lookRot;
             }
         }
 
@@ -376,6 +419,7 @@ namespace Wildlock
             transform.rotation = _spawnRotation;
             _verticalVelocity = 0f;
             _controller.enabled = true;
+            SnapCameraFollowTarget();
         }
 
         private void ScanForInteractable()

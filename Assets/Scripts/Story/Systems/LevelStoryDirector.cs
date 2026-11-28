@@ -198,8 +198,8 @@ namespace Wildlock.Story
                     lm.currentDarkZoneName = "The Hollow Mine";
                 }
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-                RenderSettings.ambientLight = new Color(0.06f, 0.05f, 0.07f);
-                RenderSettings.ambientIntensity = 0.28f;
+                RenderSettings.ambientLight = new Color(0.16f, 0.14f, 0.22f);
+                RenderSettings.ambientIntensity = 0.55f;
             }
 
             if (overrideFogDensity >= 0f)

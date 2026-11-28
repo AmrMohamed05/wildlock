@@ -272,13 +272,13 @@ namespace Wildlock.Editor
             RenderSettings.skybox = BuildProceduralSkybox("Sky_HollowMineDark",
                 new Color(0.05f, 0.08f, 0.14f), new Color(0.02f, 0.02f, 0.03f), 0.15f, 0.35f);
 
-            // Spawn an active enemy Outlaw Guard patrolling the deep central drift so combat & dynamite have a real target
+            // Spawn an active enemy Outlaw Guard patrolling inside the walkable Central Cavern (TestLevel at 0,0,0)
             GameObject storyRoot = GameObject.Find("StoryLevel");
             if (storyRoot != null && GameObject.Find("Outlaw_MineGuard") == null)
             {
                 GameObject mineGuard = new GameObject("Outlaw_MineGuard");
                 mineGuard.transform.SetParent(storyRoot.transform, false);
-                mineGuard.transform.SetPositionAndRotation(new Vector3(-2f, 0.05f, 3f), Quaternion.Euler(0f, -90f, 0f));
+                mineGuard.transform.SetPositionAndRotation(new Vector3(2.0f, 0.05f, 3.0f), Quaternion.Euler(0f, -90f, 0f));
 
                 CapsuleCollider col = mineGuard.AddComponent<CapsuleCollider>();
                 col.center = new Vector3(0f, 0.95f, 0f);
@@ -298,9 +298,9 @@ namespace Wildlock.Editor
                 agent.currentState = WildlockNpcAgent.NpcState.Patrol;
                 agent.patrolWaypoints = new[]
                 {
-                    new Vector3(-5.5f, 0.05f, 3f),
-                    new Vector3(6.5f, 0.05f, 2f),
-                    new Vector3(6.5f, 0.05f, 4.5f)
+                    new Vector3(0.0f, 0.05f, 3.0f),
+                    new Vector3(7.0f, 0.05f, 3.0f),
+                    new Vector3(5.0f, 0.05f, 7.0f)
                 };
             }
 
@@ -321,10 +321,155 @@ namespace Wildlock.Editor
             GameObject campRoot = GameObject.Find("LuCamp_Environment") ?? new GameObject("EnvironmentalDressing_L3");
             ApplyWesternGroundAndPerimeter(campRoot.transform);
 
+            // Override ground Plane with red-ochre canyon rock material so Level 3 looks distinct from Level 1
+            Material rubyGroundMat = GetOrCreateRubyRidgeGroundMat(26f);
+            GameObject groundPlane = GameObject.Find("Plane");
+            if (groundPlane != null)
+            {
+                Renderer gr = groundPlane.GetComponent<Renderer>();
+                if (gr != null) gr.sharedMaterial = rubyGroundMat;
+            }
+
+            // Tint surrounding canyon SOURCE cliffs to warm sunset crimson-ochre rock
+            Material cliffMat = GetOrCreateRubyCliffMat();
+            foreach (Transform t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (t == null || t.gameObject.scene != sc) continue;
+                if (t.name.StartsWith("SOURCE"))
+                {
+                    foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (r == null) continue;
+                        Material[] mats = new Material[r.sharedMaterials.Length];
+                        for (int i = 0; i < mats.Length; i++) mats[i] = cliffMat;
+                        r.sharedMaterials = mats;
+                    }
+                }
+            }
+
+            // Reposition SampleScene outlaws onto clean Ruby Ridge patrol routes
+            foreach (WildlockNpcAgent agent in Object.FindObjectsByType<WildlockNpcAgent>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (agent == null || !agent.isEnemyOutlaw) continue;
+                if (agent.name.Contains("Guard"))
+                {
+                    agent.transform.position = new Vector3(-124f, 0.1f, -2f);
+                    agent.patrolWaypoints = new[]
+                    {
+                        new Vector3(-124f, 0.1f, -2f),
+                        new Vector3(-116f, 0.1f, 3f)
+                    };
+                }
+                else if (agent.name.Contains("Lu"))
+                {
+                    agent.transform.position = new Vector3(-131f, 0.1f, 2f);
+                    agent.patrolWaypoints = new[]
+                    {
+                        new Vector3(-131f, 0.1f, 2f),
+                        new Vector3(-127f, 0.1f, 6f)
+                    };
+                }
+            }
+
+            // Add an extra Ridge Watchtower Sniper near the East elevated catwalk
+            GameObject storyRoot = GameObject.Find("StoryLevel");
+            if (storyRoot != null && GameObject.Find("Outlaw_RidgeSniper") == null)
+            {
+                GameObject sniper = new GameObject("Outlaw_RidgeSniper");
+                sniper.transform.SetParent(storyRoot.transform, false);
+                sniper.transform.SetPositionAndRotation(new Vector3(-112f, 0.1f, -6f), Quaternion.Euler(0f, -60f, 0f));
+
+                CapsuleCollider col = sniper.AddComponent<CapsuleCollider>();
+                col.center = new Vector3(0f, 0.95f, 0f);
+                col.height = 1.9f;
+                col.radius = 0.45f;
+
+                SpawnAnimatedHumanoid(sniper.transform, "Model",
+                    "Assets/UnityTechnologies/Adam Character Pack/Guard/Guard.FBX",
+                    sniper.transform.position, sniper.transform.eulerAngles.y, gunslingerCtrl, equipRevolver: true);
+
+                WildlockNpcAgent agent = sniper.AddComponent<WildlockNpcAgent>();
+                agent.npcDisplayName = "Ruby Ridge Sniper";
+                agent.isEnemyOutlaw = true;
+                agent.maxHealth = 480f;
+                agent.currentHealth = 480f;
+                agent.moveSpeed = 3.2f;
+                agent.currentState = WildlockNpcAgent.NpcState.Patrol;
+                agent.patrolWaypoints = new[]
+                {
+                    new Vector3(-112f, 0.1f, -6f),
+                    new Vector3(-109f, 0.1f, -1f)
+                };
+            }
+
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l3Path);
+        }
+
+        private static Material GetOrCreateRubyRidgeGroundMat(float tiling = 26f)
+        {
+            if (!Directory.Exists(GenA3MatDir)) Directory.CreateDirectory(GenA3MatDir);
+            string path = $"{GenA3MatDir}/RubyRidgeGround.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (m == null)
+            {
+                m = new Material(urp);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = urp;
+
+            Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TerrainSampleAssets/Textures/Terrain/Rock_BaseColor.tif")
+                            ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TerrainSampleAssets/Textures/Terrain/Soil_Rocks_BaseColor.tif");
+            Texture2D normal = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TerrainSampleAssets/Textures/Terrain/Rock_Normal.tif")
+                            ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TerrainSampleAssets/Textures/Terrain/Soil_Rocks_Normal.tif");
+
+            Color tint = new Color(0.74f, 0.43f, 0.34f);
+            m.color = tint;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            if (albedo != null)
+            {
+                if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", albedo); m.SetTextureScale("_BaseMap", new Vector2(tiling, tiling)); }
+                if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", albedo); m.SetTextureScale("_MainTex", new Vector2(tiling, tiling)); }
+            }
+            if (normal != null && m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", normal);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.0f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.14f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static Material GetOrCreateRubyCliffMat()
+        {
+            if (!Directory.Exists(GenA3MatDir)) Directory.CreateDirectory(GenA3MatDir);
+            string path = $"{GenA3MatDir}/RubyRidgeCliffRock.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader urp = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (m == null)
+            {
+                m = new Material(urp);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = urp;
+
+            Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TerrainSampleAssets/Textures/Terrain/Rock_BaseColor.tif");
+            Texture2D normal = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TerrainSampleAssets/Textures/Terrain/Rock_Normal.tif");
+
+            Color tint = new Color(0.78f, 0.42f, 0.32f);
+            m.color = tint;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            if (albedo != null)
+            {
+                if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", albedo); m.SetTextureScale("_BaseMap", new Vector2(4f, 4f)); }
+                if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", albedo); m.SetTextureScale("_MainTex", new Vector2(4f, 4f)); }
+            }
+            if (normal != null && m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", normal);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.0f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.16f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         private static void UpgradeStoryAndOutlawNpcs(RuntimeAnimatorController gunslingerCtrl)

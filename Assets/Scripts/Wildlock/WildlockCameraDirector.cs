@@ -65,6 +65,11 @@ namespace Wildlock
             if (thirdPersonVCam != null)
             {
                 _tpFollow = thirdPersonVCam.GetComponent<CinemachineThirdPersonFollow>();
+                if (_tpFollow != null)
+                {
+                    _tpFollow.Damping = new Vector3(0.10f, 0.20f, 0.12f);
+                    _tpFollow.AvoidObstacles.Enabled = false;
+                }
             }
             SetCameraMode(CameraMode.ThirdPerson);
         }
@@ -118,6 +123,7 @@ namespace Wildlock
             {
                 brain = mainCam.gameObject.AddComponent<CinemachineBrain>();
             }
+            brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;
             brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.75f);
         }
 
@@ -170,13 +176,19 @@ namespace Wildlock
 
             float targetFov = isAimingDownSights ? 32f : 48f;
             var lens = thirdPersonVCam.Lens;
-            lens.FieldOfView = Mathf.Lerp(lens.FieldOfView, targetFov, Time.deltaTime * 10f);
-            thirdPersonVCam.Lens = lens;
+            if (Mathf.Abs(lens.FieldOfView - targetFov) > 0.005f)
+            {
+                lens.FieldOfView = Mathf.Lerp(lens.FieldOfView, targetFov, Time.deltaTime * 10f);
+                thirdPersonVCam.Lens = lens;
+            }
 
             if (_tpFollow != null)
             {
                 float targetDist = isAimingDownSights ? 2.1f : 4.2f;
-                _tpFollow.CameraDistance = Mathf.Lerp(_tpFollow.CameraDistance, targetDist, Time.deltaTime * 10f);
+                if (Mathf.Abs(_tpFollow.CameraDistance - targetDist) > 0.005f)
+                {
+                    _tpFollow.CameraDistance = Mathf.Lerp(_tpFollow.CameraDistance, targetDist, Time.deltaTime * 10f);
+                }
             }
         }
 
