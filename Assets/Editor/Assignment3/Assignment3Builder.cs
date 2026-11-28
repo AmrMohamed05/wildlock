@@ -1343,7 +1343,13 @@ namespace Wildlock.Editor
                 inst.transform.position += new Vector3(0f, deltaY, 0f);
                 postBounds.center += new Vector3(0f, deltaY, 0f);
 
-                if (addMeshColliders)
+                string lowerPath = assetPath.ToLowerInvariant();
+                bool isHollowStructure = lowerPath.Contains("salooninterior") ||
+                                         lowerPath.Contains("wooden portal") ||
+                                         lowerPath.Contains("support frame") ||
+                                         lowerPath.Contains("campsite");
+
+                if (addMeshColliders && !isHollowStructure)
                 {
                     // Single fast O(1) BoxCollider instead of expensive non-convex high-poly MeshColliders
                     foreach (Collider c in inst.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
@@ -1586,17 +1592,21 @@ namespace Wildlock.Editor
             GameObject saloonIntRoot = new GameObject("SilverHorseshoe_SaloonInterior");
             saloonIntRoot.transform.SetParent(storyRoot.transform, false);
             GameObject saloonRoom = PlaceFbxNormalized("Assets/Art/Environments/SaloonInterior/source/SketchFabRenderSaloon.fbx", saloonIntRoot.transform,
-                "SaloonInteriorRoom", intOrigin, 0f, 5.8f, "Assets/Art/Environments/SaloonInterior/textures", addMeshColliders: true);
+                "SaloonInteriorRoom", intOrigin, 0f, 5.8f, "Assets/Art/Environments/SaloonInterior/textures", addMeshColliders: false);
 
             Bounds roomB = new Bounds(intOrigin + Vector3.up * 2.9f, new Vector3(16f, 5.8f, 14f));
+            Bounds barB = new Bounds(intOrigin + new Vector3(3.2f, 0.55f, 0.8f), new Vector3(1.1f, 1.1f, 5.8f));
+            bool foundBar = false;
             float floorY = 0f;
             float ceilY = 4.4f;
             if (saloonRoom != null && TryComputeRendererBounds(saloonRoom, out Bounds fullRoomB))
             {
+                foreach (Collider c in saloonRoom.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
+
                 floorY = fullRoomB.min.y;
                 ceilY = floorY + Mathf.Clamp(fullRoomB.size.y * 0.78f, 3.2f, 4.6f);
 
-                // Hide the torn Sketchfab cutaway roof scraps floating above wall height and measure the real room footprint
+                // Hide the torn Sketchfab cutaway roof scraps floating above wall height and measure the real room & bar counter footprint
                 bool hasRoom = false;
                 foreach (Renderer r in saloonRoom.GetComponentsInChildren<Renderer>(true))
                 {
@@ -1604,23 +1614,34 @@ namespace Wildlock.Editor
                     if (r.bounds.min.y > ceilY - 0.1f)
                     {
                         r.enabled = false;
-                        Collider c = r.GetComponent<Collider>();
-                        if (c != null) UnityEngine.Object.DestroyImmediate(c);
                         continue;
                     }
                     // Double-sided so no single-sided wall polygon disappears from inside
+                    bool isBar = r.gameObject.name.IndexOf("BarCounter", StringComparison.OrdinalIgnoreCase) >= 0;
                     foreach (Material m in r.sharedMaterials)
                     {
-                        if (m != null && m.HasProperty("_Cull")) { m.SetFloat("_Cull", 0f); EditorUtility.SetDirty(m); }
+                        if (m == null) continue;
+                        if (m.HasProperty("_Cull")) { m.SetFloat("_Cull", 0f); EditorUtility.SetDirty(m); }
+                        if (m.name.IndexOf("BarCounter", StringComparison.OrdinalIgnoreCase) >= 0) isBar = true;
                     }
                     if (!hasRoom) { roomB = r.bounds; hasRoom = true; }
                     else roomB.Encapsulate(r.bounds);
+
+                    if (isBar)
+                    {
+                        if (!foundBar) { barB = r.bounds; foundBar = true; }
+                        else barB.Encapsulate(r.bounds);
+                    }
                 }
             }
 
             float minX = roomB.min.x, maxX = roomB.max.x, minZ = roomB.min.z, maxZ = roomB.max.z;
             float roomW = maxX - minX, roomD = maxZ - minZ, wallH = ceilY - floorY;
             float midX = (minX + maxX) * 0.5f, midZ = (minZ + maxZ) * 0.5f;
+            // Solid waist-high collider along the East Bar Counter so player stands in front cleanly
+            CreateInvisibleBoxCollider(saloonIntRoot.transform, "SaloonBarCollider",
+                new Vector3(maxX - 2.0f, floorY + 0.55f, midZ - 0.5f),
+                new Vector3(0.95f, 1.1f, 6.2f));
 
             Shader shellShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             const string SIT = "Assets/Art/Environments/SaloonInterior/textures/";
@@ -1656,10 +1677,9 @@ namespace Wildlock.Editor
 
             // Door Teleporters connecting Main Street Porch <-> Saloon Interior
             AudioClip doorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/SFX_SaloonDoor.mp3");
-            float entryZ = minZ + Mathf.Min(3.2f, roomD * 0.3f);
             GameObject spawnInside = new GameObject("SaloonInterior_EntrySpawn");
             spawnInside.transform.SetParent(saloonIntRoot.transform, false);
-            spawnInside.transform.SetPositionAndRotation(new Vector3(midX, floorY + 0.15f, entryZ), Quaternion.identity);
+            spawnInside.transform.SetPositionAndRotation(new Vector3(midX - 1.1f, floorY + 0.15f, minZ + 3.8f), Quaternion.Euler(0f, 35f, 0f));
 
             GameObject spawnOutside = new GameObject("SaloonExterior_ExitSpawn");
             spawnOutside.transform.SetParent(saloonExtRoot.transform, false);
@@ -1682,13 +1702,14 @@ namespace Wildlock.Editor
             enterTp.newMinZ = minZ + 0.45f;
             enterTp.newMaxZ = maxZ - 0.45f;
 
+            // South Entrance/Exit Door Trigger
             GameObject exitDoorGo = new GameObject("Saloon_ExitDoorTrigger");
             exitDoorGo.transform.SetParent(saloonIntRoot.transform, false);
-            exitDoorGo.transform.position = new Vector3(midX, floorY, minZ + 0.6f);
+            exitDoorGo.transform.position = new Vector3(midX, floorY, minZ + 0.8f);
             SaloonDoorTeleporter exitTp = exitDoorGo.AddComponent<SaloonDoorTeleporter>();
             exitTp.promptLabel = "Step Outside to Main Street";
             exitTp.destination = spawnOutside.transform;
-            exitTp.interactRadius = 3.2f;
+            exitTp.interactRadius = 3.4f;
             exitTp.doorSfxClip = doorClip;
             exitTp.overrideBounds = true;
             exitTp.newMinX = -153.5f;
@@ -1696,11 +1717,27 @@ namespace Wildlock.Editor
             exitTp.newMinZ = -38.5f;
             exitTp.newMaxZ = 18.0f;
 
-            // Silas Hollis stands in clear view facing the entrance (marker consumed by Assignment3VisualPolish)
-            Vector3 silasPos = new Vector3(midX, floorY, minZ + Mathf.Min(6.2f, roomD * 0.55f));
+            // North Batwing Saloon Doors Trigger (so BOTH swinging doors inside the saloon let you step outside)
+            GameObject northExitDoorGo = new GameObject("Saloon_NorthExitDoorTrigger");
+            northExitDoorGo.transform.SetParent(saloonIntRoot.transform, false);
+            northExitDoorGo.transform.position = new Vector3(midX - 1.4f, floorY, maxZ - 3.0f);
+            SaloonDoorTeleporter northExitTp = northExitDoorGo.AddComponent<SaloonDoorTeleporter>();
+            northExitTp.promptLabel = "Step Outside to Main Street";
+            northExitTp.destination = spawnOutside.transform;
+            northExitTp.interactRadius = 3.2f;
+            northExitTp.doorSfxClip = doorClip;
+            northExitTp.overrideBounds = true;
+            northExitTp.newMinX = -153.5f;
+            northExitTp.newMaxX = -97.5f;
+            northExitTp.newMinZ = -38.5f;
+            northExitTp.newMaxZ = 18.0f;
+
+            // Silas Hollis stands behind the East Bar Counter facing West across the barstools (never inside a center table!)
+            Vector3 silasPos = new Vector3(maxX - 1.05f, floorY, midZ - 0.5f);
+            Vector3 silasTriggerPos = new Vector3(maxX - 2.95f, floorY, midZ - 0.5f);
             GameObject silasMarker = new GameObject("SilasStandPoint");
             silasMarker.transform.SetParent(saloonIntRoot.transform, false);
-            silasMarker.transform.SetPositionAndRotation(silasPos, Quaternion.Euler(0f, 180f, 0f));
+            silasMarker.transform.SetPositionAndRotation(silasPos, Quaternion.Euler(0f, -90f, 0f));
 
             // Spatial saloon honky-tonk piano right inside Silver Horseshoe Interior
             AudioClip pianoClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_SaloonPiano.mp3");
@@ -1731,14 +1768,14 @@ namespace Wildlock.Editor
             PlaceFbxNormalized($"{WT}/Miscellaneous/Windmill.fbx", envRoot.transform, "TownWindmill", new Vector3(-148.0f, 0f, -18.0f), -125f, 9.5f);
             PlaceFbxNormalized($"{WT}/Clutter/Bucket.fbx", envRoot.transform, "WellBucket", new Vector3(-120.5f, 0f, -6.5f), 0f, 0.5f);
 
-            // Beat B2: Meet Silas inside Silver Horseshoe Saloon behind the Bar
+            // Beat B2: Meet Silas inside Silver Horseshoe Saloon right in front of the East Bar Counter
             GameObject silasTrigGo = new GameObject("Trigger_MeetSilas");
             silasTrigGo.transform.SetParent(saloonIntRoot.transform, false);
-            silasTrigGo.transform.position = silasPos;
+            silasTrigGo.transform.position = silasTriggerPos;
             NarrativeTrigger tSilas = silasTrigGo.AddComponent<NarrativeTrigger>();
             tSilas.beatId = "B2";
             tSilas.mode = NarrativeTrigger.TriggerMode.Interact;
-            tSilas.interactRadius = 3.6f;
+            tSilas.interactRadius = 4.2f;
             tSilas.promptLabel = "Speak with Silas Hollis (Saloon)";
             tSilas.requiredFlags = new[] { "introSeen" };
             tSilas.dialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_MeetSilas");
