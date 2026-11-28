@@ -67,3 +67,83 @@
 | **M** | Swap Playable Hero Skin (`Guard`, `Lu`, `Adam`, `Kyle`) |
 | **Tab** | Show / Hide Live Assignment 2 Verification Checklist |
 | **Esc** | Lock / Unlock Mouse Cursor |
+
+---
+
+## Assignment 3 — Story Campaign ("Wildlock: The Ruby Vein")
+
+### Engine, Version & Setup
+- **Unity Version:** Unity 6 (`6000.3.24f1`), Universal Render Pipeline (URP), Cinemachine `3.x`, Input System, TextMeshPro (`com.unity.ugui`).
+- **Setup from Repository:**
+  1. Clone or download ZIP and open the root folder in Unity Hub using Unity `6000.3.24f1`.
+  2. Scenes are pre-built and registered in **File > Build Settings** in narrative order:
+     1. `Assets/Scenes/A3/MainMenu.unity`
+     2. `Assets/Scenes/A3/Level1_SilverHorseshoe.unity`
+     3. `Assets/Scenes/A3/Level2_HollowMine.unity`
+     4. `Assets/Scenes/A3/Level3_RubyRidge.unity`
+     5. `Assets/Scenes/SampleScene.unity` *(Original Assignment 1/2 2v2 arena prototype preserved intact)*
+  3. Open `Assets/Scenes/A3/MainMenu.unity` and press **Play**.
+  4. *(Optional Rebuild / Validation in Editor)*: Use top menu **Wildlock > Assignment 3 > Build Assignment 3 Scenes** and **Wildlock > Assignment 3 > Validate Story & Self-Test**.
+
+### Story Campaign Play Path
+1. **Main Menu (`MainMenu.unity`):** Click **Start Campaign** (or **Level Select** once chapters unlock, **Restart Campaign** to wipe progress, **Quit** to exit).
+2. **Chapter I — Silver Horseshoe (`Level1_SilverHorseshoe.unity`):**
+   - Watch the opening text crawl & town flyover (`CUT_L1_Intro`, sets `introSeen`).
+   - Enter the **Silver Horseshoe Saloon** and press `E` at the bar counter to speak with **Silas Hollis** (`DLG_L1_MeetSilas`, sets `metSilas`).
+   - *Optional environmental clues:* Read Lu Vance's Bounty Notice on the signboard (`foundWantedPoster`) and pick up Foreman Vance's Unsent Letter beside the smashed crate (`foundForemanLetter`).
+   - Collect **5 Red Rubies** from Lu's gang & wooden crates (`gemsRecovered`).
+   - Corner **"Brass" Harlan** behind the stables east of the General Store (`DLG_L1_ConfrontBrass`, sets `brassConfronted`) and make the branching choice:
+     - **Choice A `[1]`:** Spare Brass (`spareBrass`) — he agrees to open the lower mine shortcut.
+     - **Choice B `[2]`:** Turn Brass in to the deputies (`turnedInBrass`).
+   - Ride to the **Mine Road Gate** and press `E` (`CUT_L1_Outro`, sets `act1Complete`) to transition through the branch-aware async loading screen.
+3. **Chapter II — The Hollow Mine (`Level2_HollowMine.unity`):**
+   - Watch the cave-in cutscene (`CUT_L2_CaveIn`, sets `caveInSeen`), press `F` to toggle your oil lantern, and optionally recover Foreman Vance's Shift Ledger (`foundForemanJournal`).
+   - Collect the **Miner's Blasting Bundle** (`ITEM_Dynamite`, sets `hasDynamite`) and detonate the rockslide blocking the main drift (`rubbleCleared`).
+   - Beyond the rubble, the path branches by your Chapter I choice:
+     - **Spare Branch:** Speak with Brass in the right drift (`DLG_L2_BrassShortcut`, sets `brassShortcutOpened`) to unbolt the lift gate.
+     - **Turn-In Branch:** Scavenge the **Brass Detonator & Jailhouse Note** in the flooded left gallery (`ITEM_Detonator`, sets `hasDetonator` & unlocks `JRN_EmptyCell`).
+   - Activate the **Shaft Lift Cage** (`CUT_L2_Outro`, sets `act2Complete`) to ascend to Ruby Ridge.
+4. **Chapter III — Showdown at Ruby Ridge (`Level3_RubyRidge.unity`):**
+   - Arrive under crimson twilight (`CUT_L3_Arrival`, sets `arrivedRidge`). Optionally inspect Lu's Syndicate Contract at the camp table (`foundLuLedger`).
+   - Approach the central vein camp (`DLG_L3_MeetLu_Spared` if Brass allied with you, or `DLG_L3_MeetLu_TurnedIn` if solo; sets `metLu`).
+   - Collect **10 Red Rubies** at the central Mine Cart and **hold them through the countdown** (`gemsHeld`).
+   - Ignite the charges at the Mine Cart (`CUT_L3_Ending`, sets `endingSeen` & `act3Complete`) for the sealing blast, Lu's cliffhanger escape, and return to the Main Menu Epilogue.
+
+### Story Campaign Controls
+| Key / Input | Action |
+| :--- | :--- |
+| **W, A, S, D** / **Shift** / **Space** | Move / Sprint / Jump |
+| **Left-Click** / **Right-Click** / **R** / **G** | Shoot Six-Shooter / Aim / Reload / Throw Dynamite |
+| **E** | Interact (`NarrativeTrigger` prompts), Advance / Skip Typewriter Dialogue, Close Documents |
+| **Space** / **Enter** | Advance Dialogue, Continue on Loading Screen, Skip Cutscene (`Enter`/`Backspace`) |
+| **1** / **2** / **Click** | Select Branching Dialogue Choice |
+| **F** | Toggle Western Oil Lantern & Spotlight (essential in Hollow Mine darkness) |
+| **I** | Open / Close Inventory (lore-tied item inspector) |
+| **J** | Open / Close Journal / Codex (Characters, Documents, Lore, Clues) |
+| **P** (or **Esc** to close panels) | Open / Close Campaign Pause Menu |
+
+### Complete Story Flags Registry (22 Flags)
+| Flag ID | Level | Set By | Narrative Purpose |
+| :--- | :--- | :--- | :--- |
+| `introSeen` | L1 | `CUT_L1_Intro` | Marks opening crawl complete; enables meeting Silas |
+| `metSilas` | L1 | `DLG_L1_MeetSilas` | Unlocks gem hunt, clues, `JRN_Silas`, `JRN_RubyVein` |
+| `foundWantedPoster` | L1 | `Trigger_WantedPoster` | Optional clue; unlocks `JRN_LuWanted` |
+| `foundForemanLetter` | L1 | `Trigger_ForemanLetter` | Optional clue; grants `ITEM_ForemanLetter` & `JRN_ForemanLetter` |
+| `gemsRecovered` | L1 | `LevelStoryDirector` (`playerGems >= 5`) | Unlocks Brass confrontation in Silver Horseshoe |
+| `brassConfronted` | L1 | `DLG_L1_ConfrontBrass` | Unlocks Mine Road Gate transition to Chapter II |
+| `spareBrass` | L1 | Choice A in `DLG_L1_ConfrontBrass` | Branches Chapter II shortcut, loading recaps, & Brass ally in L3 |
+| `turnedInBrass` | L1 | Choice B in `DLG_L1_ConfrontBrass` | Branches Chapter II flooded detonator, jailbreak clue, & solo L3 |
+| `act1Complete` | L1 | `Trigger_MineRoadGate` / `CUT_L1_Outro` | Unlocks Chapter II in Level Select |
+| `caveInSeen` | L2 | `CUT_L2_CaveIn` | Marks mine arrival; enables dynamite & ledger objectives |
+| `foundForemanJournal` | L2 | `Trigger_ForemanJournal` | Optional clue; grants `ITEM_ForemanJournal` & `JRN_ForemanJournal` |
+| `hasDynamite` | L2 | `Trigger_DynamitePickup` | Grants `ITEM_Dynamite`; enables blasting the rockslide |
+| `rubbleCleared` | L2 | `Trigger_BlastRubble` | Clears central mine blockade; opens fork chamber |
+| `brassShortcutOpened` | L2 | `DLG_L2_BrassShortcut` *(Branch A)* | Unlocks shaft lift cage via Brass Harlan |
+| `hasDetonator` | L2 | `Trigger_Detonator` *(Branch B)* | Grants `ITEM_Detonator`, unlocks `JRN_EmptyCell` & lift cage |
+| `act2Complete` | L2 | `Trigger_ShaftLift` / `CUT_L2_Outro` | Unlocks Chapter III in Level Select |
+| `arrivedRidge` | L3 | `CUT_L3_Arrival` | Marks Ruby Ridge arrival; enables camp clues & confrontation |
+| `foundLuLedger` | L3 | `Trigger_LuLedger` | Optional clue; unlocks `JRN_LuLedger` |
+| `metLu` | L3 | `DLG_L3_MeetLu_Spared` / `_TurnedIn` | Starts climactic 10-gem Gem Grab showdown |
+| `gemsHeld` | L3 | `LevelStoryDirector` (`matchWon`) | Unlocks Mother Vein detonation trigger at central mine cart |
+| `endingSeen` | L3 | `CUT_L3_Ending` | Unlocks `JRN_MotherVein` & Main Menu Epilogue summary |
+| `act3Complete` | L3 | `Trigger_SealMotherVein` | Marks campaign completion (`3/3` chapters unlocked) |

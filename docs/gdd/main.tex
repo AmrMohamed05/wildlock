@@ -1,0 +1,395 @@
+\documentclass[12pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{WildGold}{HTML}{8C5A2B}
+\definecolor{WildDark}{HTML}{2B1B0E}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textit{Wildlock: The Ruby Vein --- Storyline \& UI GDD}}
+\rhead{\small\textit{DMET 909 --- Video Game Design}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\doublespacing
+\setlength{\parskip}{0.45em}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE & METADATA BLOCK
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\Large \textsc{German University in Cairo (GUC)}\\
+    Department of Media Engineering and Technology --- DMET 909 Video Game Design\par}
+    \vspace{1.2cm}
+    {\Huge \textbf{WILDLOCK: THE RUBY VEIN}\par}
+    \vspace{0.35cm}
+    {\Large Assignment 3 --- Storyline, Narrative Level Design, and UI\par}
+    \vspace{1.2cm}
+
+    \begin{singlespace}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{p{4.2cm} p{9.2cm}}
+        \toprule
+        \textbf{Course} & DMET 909 --- Video Game Design \\
+        \textbf{Student Name} & Amr Mohamed Salah Abdelhalim \\
+        \textbf{Student ID} & 58-12817 \\
+        \textbf{Submission Date} & November 29, 2026 \\
+        \textbf{Game Engine} & Unity 6 (\texttt{6000.3.24f1}), URP, Cinemachine 3, TextMeshPro \\
+        \textbf{GitHub Repository} & \url{https://github.com/AmrMohamed05/wildlock} \\
+        \textbf{Gameplay Video} & \textbf{\texttt{[VIDEO LINK --- INSERT RECORDED DRIVE/YOUTUBE URL HERE]}} \\
+        \bottomrule
+    \end{tabular}
+    \end{singlespace}
+
+    \vfill
+    {\normalsize Prepared to match the implemented Unity 6 single-player story campaign\\
+    built on top of the Wildlock frontier arena prototype.}
+    \vspace*{0.8cm}
+\end{titlepage}
+
+\begin{singlespace}
+\tableofcontents
+\end{singlespace}
+\newpage
+
+% ==============================================================================
+% SECTION 1: STORYLINE SUMMARY (STRICTLY 400-600 WORDS)
+% ==============================================================================
+\section{Storyline Summary}
+
+\emph{Wildlock: The Ruby Vein} is a grim frontier neo-western story campaign about debt, inherited blame, and whether mercy still buys anything in a town built over blood money. Seven years after hanging up his Territorial Ranger badge, former lawman Adam ``Drifter'' Cole receives a half-burned distress telegraph from Silas Hollis, the crippled proprietor of the Silver Horseshoe Saloon. Wildlock once survived as a modest mining stopover thanks to a vein of phosphorescent canyon rubies buried deep beneath Ruby Ridge---stones bright enough to feed an oil-lamp territory and valuable enough to pay the town's quarterly water lease. Now an armed outfit led by sharpshooter Lu Vance has swept in from the capital, raided the central town vault, scattered the merchants, and fortified the mine shafts below. With only days remaining before a rail syndicate forecloses on Wildlock's water charter, Adam rides back across the red canyon basin to recover the stolen rubies and drive Vance's crew off the ridge.
+
+The tone blends dusty, claustrophobic frontier survival with tragic family drama. Rather than fighting a faceless bandit queen, Adam discovers across the campaign's three acts that Lu Vance is no outsider at all: she is the daughter of Old Foreman Vance, the respected engineer who opened the Wildlock shafts and died in a catastrophic fault-line collapse six months earlier. Haunted by guilt over his past failures as a Ranger, Adam wants simply to settle an old friend's debt and ride back out into quiet anonymity. Lu, by contrast, is driven by bitter vengeance and ambition; convinced the townspeople abandoned her father beneath fallen timber, she has signed a secret territorial contract to bleed the deeper Mother Vein dry and torch the town's charter behind her. Between them stands ``Brass'' Harlan, a former town guard turned mercenary enforcer who watches the surface street with divided loyalties and holds the key to how steep Adam's climb back to the ridge will be.
+
+Across three escalating chapters---street reclamation in Silver Horseshoe, lantern-lit sabotage through the dark cavern of the Hollow Mine, and a sunlit-to-crimson Gem Grab showdown atop Ruby Ridge---the conflict turns inward as much as outward. Recovering the physical ledger of her father's final shift reveals that Lu herself ordered the illegal double blasting charges that brought the sandstone ceiling down on Old Vance's crew. When Adam must finally decide whether to spare a cornered Brass Harlan or lock him in the town deputies' cell, that single frontier judgment reshapes his passage underground and determines who stands beside him during the thirty-second battle for ten glowing heart-stones. Even if Wildlock's Mother Vein is sealed beneath forty tons of shattered granite, one burning stone vanishes with Lu into the eastern dunes---leaving the town's survival bought at the edge of an unsettled sequel.
+
+% ==============================================================================
+% SECTION 2: CHARACTERS
+% ==============================================================================
+\section{Characters}
+
+The single-player campaign reuses the \emph{Wildlock} arena roster alongside an archival saloon mentor so the narrative grows organically out of existing visual models, silhouettes, and town props.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.23\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Portrait_Adam.png}
+        \caption*{\small\textbf{Adam ``Drifter'' Cole}}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.23\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Portrait_Silas.png}
+        \caption*{\small\textbf{Silas Hollis}}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.23\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Portrait_Brass.png}
+        \caption*{\small\textbf{``Brass'' Harlan}}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.23\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Portrait_Lu.png}
+        \caption*{\small\textbf{Lu Vance}}
+    \end{minipage}
+    \caption{Character portrait set rendered in \texttt{DialogueView} (\texttt{Assets/Art/Portraits/}).}
+    \label{fig:portraits}
+\end{figure}
+
+\subsection{Adam ``Drifter'' Cole (Protagonist / Player)}
+\begin{itemize}[nosep]
+    \item \textbf{Background:} Retired Territorial Ranger turned scarred bounty drifter (\texttt{Adam.FBX} armored frontier drifter model). Seven years before the campaign, a botched border escort left Adam distrustful of paper law and determined never to swear an oath to a syndicate charter again.
+    \item \textbf{Motivation:} Settle an unpaid blood debt to Silas Hollis, recover the five town lease rubies, and prevent the Hollow Mine from collapsing under reckless syndicate blasting.
+    \item \textbf{Narrative Role:} Playable viewpoint hero whose field choices govern both dialogue tone and tactical pathing in Chapters II and III.
+    \item \textbf{World Relationship:} Trusted reluctantly by Silas as the only gunslinger stubborn enough to walk into a garrisoned street alone; viewed by Brass Harlan as an honest judge and by Lu Vance as a relic of the town that abandoned her father.
+\end{itemize}
+
+\subsection{Silas Hollis (Mentor \& Saloon Keeper)}
+\begin{itemize}[nosep]
+    \item \textbf{Background:} Aging owner of the Silver Horseshoe Saloon (\texttt{Portrait\_Silas.png}). Shot in the knee while barring Lu's advance on the town strongbox, he cannot fight in the street and dispatches Adam by telegraph.
+    \item \textbf{Motivation:} Keep Wildlock's municipal water lease solvent long enough for working families to keep their claims rather than folding to rail-syndicate eviction.
+    \item \textbf{Narrative Role:} Quest-giver, emotional conscience, and exposition anchor inside Chapter I (\texttt{DLG\_L1\_MeetSilas}), unlocking core Journal entries (\texttt{JRN\_Silas}, \texttt{JRN\_RubyVein}).
+    \item \textbf{World Relationship:} Surrogate uncle to Adam and former drinking friend of Old Foreman Vance, making him painfully aware of the tragedy driving Lu.
+\end{itemize}
+
+\subsection{``Brass'' Harlan (Deuteragonist / Choice Foil)}
+\begin{itemize}[nosep]
+    \item \textbf{Background:} Armored frontier watchman (\texttt{Guard.FBX}) who once walked Wildlock's mine shifts on municipal wages before signing onto Lu Vance's payroll to clear family debts.
+    \item \textbf{Motivation:} Survive the escalating bloodshed between Lu's imported riflemen and his former neighbors without letting the upper shafts cave in on anyone else.
+    \item \textbf{Narrative Role:} Gatekeeper of Chapter I's pivotal moral decision (\texttt{DLG\_L1\_ConfrontBrass}: \texttt{spareBrass} vs.\ \texttt{turnedInBrass}) and recurring consequence actor in Chapters II and III.
+    \item \textbf{World Relationship:} Torn between Lu's ruthless paymaster authority and his lingering respect for Foreman Vance's safety code.
+\end{itemize}
+
+\subsection{Lu Vance (Antagonist)}
+\begin{itemize}[nosep]
+    \item \textbf{Background:} Former surveyor's apprentice and daughter of Foreman Vance (\texttt{Lu.FBX}). Returning from the capital with a scoped long-rifle and an exclusive syndicate buyout paper, she blames Wildlock's citizenry for leaving her father buried in the fault drift.
+    \item \textbf{Motivation:} Prove her father's deepest claim was worth the sacrifice, extract fifty crates of refined rubies under her \texttt{JRN\_LuLedger} contract, and burn the town lease to ashes.
+    \item \textbf{Narrative Role:} Climactic boss antagonist of Chapter III (\texttt{DLG\_L3\_MeetLu\_Spared} / \texttt{\_TurnedIn}), defending the central Ruby Mine Cart during the 30-second Gem Grab showdown.
+    \item \textbf{World Relationship:} Distrusted and feared across town (\texttt{JRN\_LuWanted}), yet secretly burdened by her own guilt recorded in \texttt{ITEM\_ForemanJournal}.
+\end{itemize}
+
+% ==============================================================================
+% SECTION 3: NARRATIVE STRUCTURE
+% ==============================================================================
+\section{Narrative Structure}
+
+Wildlock follows a tight classical \textbf{Three-Act branching structure} mapped cleanly onto three playable scenes, ensuring each level corresponds to one complete dramatic movement while keeping total completion tight and replayable.
+
+\begin{enumerate}[nosep]
+    \item \textbf{Act I --- Setup \& Inciting Incident (\texttt{Level1\_SilverHorseshoe}):} Opens with an atmospheric text crawl and frontier flyover (\texttt{CUT\_L1\_Intro}, setting \texttt{introSeen}). Adam learns the stakes from Silas inside the saloon (\texttt{metSilas}), pieces together Lu's personal grudge from the street bounty notice and blasted wagon letter (\texttt{foundWantedPoster}, \texttt{foundForemanLetter}), and fights Lu's outlaw pickets using the Six-Shooter and supply crates until five rubies are reclaimed (\texttt{gemsRecovered}). Act I closes at a forced moral crossroads when Adam corners Brass Harlan behind the stables (\texttt{brassConfronted}): choosing \texttt{spareBrass} trusts an outlaw on his word, whereas \texttt{turnedInBrass} enforces frontier jailhouse law before riding out the Mine Road Gate (\texttt{act1Complete}).
+    \item \textbf{Act II --- Rising Action, Secret Truth \& Consequence (\texttt{Level2\_HollowMine}):} Descending underground after a sudden timber blast (\texttt{CUT\_L2\_CaveIn}, \texttt{caveInSeen}), darkness transforms the player's oil lantern (\texttt{[F]}) from a visual toy into a survival tool. Recovering Foreman Vance's leather ledger (\texttt{foundForemanJournal}) delivers the story's dramatic reversal: Lu's own illegal double powder charges caused the fatal cave-in. After recovering nitro sticks (\texttt{hasDynamite}) and blasting the sandstone blockade (\texttt{rubbleCleared}), Act I's branch diverges physically: if \texttt{spareBrass} is set, Brass honors his pledge in the east drift and unlocks the lift shortcut (\texttt{brassShortcutOpened}); if \texttt{turnedInBrass} is set, Adam must wade into the flooded west gallery for a scavenged detonator and discover Brass's broken handcuff note (\texttt{hasDetonator}, \texttt{JRN\_EmptyCell}).
+    \item \textbf{Act III --- Climax, Ten-Gem Showdown \& Cliffhanger (\texttt{Level3\_RubyRidge}):} Emerging onto Ruby Ridge under crimson sunset (\texttt{CUT\_L3\_Arrival}, \texttt{arrivedRidge}), optional inspection of Lu's tent contract (\texttt{foundLuLedger}) confirms the rail-syndicate betrayal. Approaching the camp triggers branched pre-battle dialogue: Brass either stands at Adam's flank exposing the shift ledger directly to Lu (\texttt{DLG\_L3\_MeetLu\_Spared}), or Lu mocks Adam alone after Brass slipped town custody (\texttt{DLG\_L3\_MeetLu\_TurnedIn}). Winning the signature ten-gem, 30-second Gem Grab hold (\texttt{gemsHeld}) unlocks the final vein detonation trigger (\texttt{CUT\_L3\_Ending}), burying the Mother Vein under granite while Lu vaults away into the twilight carrying one glowing heart-stone (\texttt{endingSeen}, \texttt{act3Complete}).
+\end{enumerate}
+
+% ==============================================================================
+% SECTION 4: LEVEL DESCRIPTIONS
+% ==============================================================================
+\section{Level Descriptions}
+
+\begin{table}[H]
+\centering
+\begin{singlespace}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.4cm} p{3.1cm} X X@{}}
+\toprule
+\textbf{Level Scene} & \textbf{Visual \& Audio Tone} & \textbf{Environmental Storytelling (No-Text \& Props)} & \textbf{Unique Story-Tied Mechanics} \\
+\midrule
+\texttt{Level1\_Silver} \texttt{Horseshoe} & High-noon heat (\texttt{timeOfDay = 0.34}), spatial honky-tonk saloon piano, dry canyon wind. & Fresh dirt grave mound \& timber cross behind general store; smashed supply wagon beside central cart; sheriff alarm beacon glowing red. & Town street reclamation using Six-Shooter \& crates; 5-ruby collection threshold automatically bridged to \texttt{gemsRecovered}; gated Mine Road Exit. \\
+\addlinespace
+\texttt{Level2\_HollowMine} & Pitch-dark subterranean tunnels (\texttt{forceDarkCaveMode}), fog \texttt{0.026}, hollow cave water drips. & Empty miner's canary cage at shaft mouth; four tally marks etched on drift timber; snapped support beam; flooding pool in west gallery. & Lantern toggle (\texttt{[F]}) survival navigation; nitro dynamite pickup (\texttt{ITEM\_Dynamite}) clearing physical \texttt{RubbleBlockade}; choice-gated east vs.\ west route. \\
+\addlinespace
+\texttt{Level3\_RubyRidge} & Crimson sunset twilight (\texttt{timeOfDay = 0.56}), red fog \texttt{0.007}, intense western score & Disassembled urban structures replaced by scorched open ridge; stolen ruby crates beside campfire table; ally Guard unit spawned iff \texttt{spareBrass}. & Branched \texttt{ZoneEnter} boss parley; full 10-ruby, 30-second Gem Grab countdown (\texttt{gemsHeld}); finale vein detonation cutscene. \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\caption{Narrative design, environmental clues, and gameplay integration across the three chapters.}
+\label{tab:levels}
+\end{table}
+
+% ==============================================================================
+% SECTION 5: UI DESIGN CONCEPT
+% ==============================================================================
+\section{UI Design Concept}
+
+Every UI element inside \texttt{Assets/Scripts/Story/UI/} uses Kenney's stitched dark-leather panels and \texttt{Rye} / \texttt{Lora} typography to operate as a diegetic frontier field dispatch rather than a sterile utility overlay.
+
+\begin{table}[H]
+\centering
+\begin{singlespace}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.4cm} p{4.2cm} X@{}}
+\toprule
+\textbf{UI Element (Script)} & \textbf{Story Information Delivered} & \textbf{How It Supports Immersion} \\
+\midrule
+Main Menu \& Level Select (\texttt{MainMenuController}) & Campaign synopsis, unlocked chapters gated by \texttt{act1Complete} / \texttt{act2Complete}, post-ending Epilogue status. & Styled like a frontier marshal notice board; returning after Act III updates the menu dispatch with a closing epilogue summary. \\
+\addlinespace
+Dialogue Box (\texttt{DialogueView}) & Speaker name color-coded per character, 384$\times$384 painted portrait, typewriter delivery, choice buttons (\texttt{[1]/[2]}). & Locks arena locomotion via \texttt{StoryInputGate} so conversations feel like deliberate tense standoffs rather than mumbled background popups. \\
+\addlinespace
+Objective Tracker (\texttt{ObjectiveView}) & Active primary goals (white) and optional clues (gold), live \texttt{\{gems\}/5} and \texttt{\{gems\}/10} counters, newly updated toast alerts. & Updates immediately on \texttt{StoryStateManager.OnFlagSet} without cluttering the viewport, acting as Adam's mental tactical checklist. \\
+\addlinespace
+Frontier HUD (\texttt{HUDView}) & Current chapter subtitle banner, HP bar, ruby counter, dynamite count, oil lantern status badge (\texttt{ON/OFF}). & Links mechanical resources (health, rubies, lantern fuel/toggle) directly to chapter danger---highlighting lantern OFF state in dark shafts. \\
+\addlinespace
+Inventory (\texttt{InventoryView}, \texttt{[I]}) & Story items (\texttt{ForemanLetter}, \texttt{ShiftLedger}, \texttt{Dynamite}, \texttt{Detonator}) with multi-sentence archival lore captions. & Makes physical pickups linger as readable narrative artifacts instead of transient "+1 item" score ticks. \\
+\addlinespace
+Journal / Codex (\texttt{JournalView}, \texttt{[J]}) & Four categorized tabs (\texttt{Character}, \texttt{Document}, \texttt{Lore}, \texttt{Clue}) housing up to eight persistent discoveries. & Lets curious players cross-reference Lu's bounty against her father's shift log to assemble the mystery independently. \\
+\addlinespace
+Document Reader (\texttt{DocumentView}) & Immediate full-parchment inspection popup whenever picking up letters, ledgers, or reading town posters. & Mimics holding tattered frontier paper up to lantern light right at the site of discovery before filing it into the Journal. \\
+\addlinespace
+Cutscene \& Async Loading (\texttt{CutsceneView}, \texttt{LoadingScreen}) & Letterbox camera bars, opening crawl cards, branch-sensitive chapter recaps, and animated \texttt{LoadSceneAsync} progress bar. & Bridges level cuts seamlessly with narrator recaps that explicitly recount the player's own \texttt{spareBrass} vs.\ \texttt{turnedInBrass} choice. \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\caption{Narrative and immersion mapping for every Assignment 3 UI subsystem.}
+\label{tab:ui}
+\end{table}
+
+% ==============================================================================
+% SECTION 6: STORYLINE IMPLEMENTATION PLAN
+% ==============================================================================
+\section{Storyline Implementation Plan}
+
+\subsection{Story-Beat Table}
+\begin{singlespace}
+\small
+\begin{longtable}{@{}p{1.05cm} p{1.3cm} p{3.8cm} p{4.1cm} p{4.0cm}@{}}
+\toprule
+\textbf{Beat} & \textbf{Level} & \textbf{Trigger} & \textbf{UI Shown} & \textbf{State Change} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Beat} & \textbf{Level} & \textbf{Trigger} & \textbf{UI Shown} & \textbf{State Change} \\
+\midrule
+\endhead
+B1 & L1 & \texttt{LevelStoryDirector.Start()} & \texttt{CutsceneView} text crawl + flyover (\texttt{CUT\_L1\_Intro}) & Sets \texttt{introSeen}; activates \texttt{OBJ\_L1\_1\_FindSilas} \\
+B2 & L1 & \texttt{Trigger\_MeetSilas} (\texttt{[E]}) & \texttt{DialogueView} (\texttt{DLG\_L1\_MeetSilas}) + Saloon door SFX & Sets \texttt{metSilas}; unlocks \texttt{JRN\_Silas}, \texttt{JRN\_RubyVein} \\
+B3 & L1 & \texttt{Trigger\_WantedPoster} (\texttt{[E]}, Opt.) & \texttt{DocumentView} (\texttt{JRN\_LuWanted}) & Sets \texttt{foundWantedPoster}; adds Codex entry \\
+B4 & L1 & \texttt{Trigger\_ForemanLetter} (\texttt{[E]}, Opt.) & \texttt{DocumentView} + pickup toast & Adds \texttt{ITEM\_ForemanLetter}; sets \texttt{foundForemanLetter} \\
+B5 & L1 & \texttt{LevelStoryDirector} (\texttt{playerGems >= 5}) & Objective update + \texttt{BannerView} toast & Sets \texttt{gemsRecovered}; unlocks Brass confrontation \\
+B6 & L1 & \texttt{NPC\_BrassHarlan\_L1} (\texttt{[E]}) & \texttt{DialogueView} w/ 2-button Choice (\texttt{DLG\_L1\_ConfrontBrass}) & Sets \texttt{brassConfronted} + (\texttt{spareBrass} OR \texttt{turnedInBrass}) \\
+B7 & L1 & \texttt{Trigger\_MineRoadGate} (\texttt{[E]}) & \texttt{CutsceneView} (\texttt{CUT\_L1\_Outro}) $\rightarrow$ \texttt{LoadingScreen} & Sets \texttt{act1Complete}; loads \texttt{LVL\_2} asynchronously \\
+B8 & L2 & \texttt{LevelStoryDirector.Start()} & \texttt{CutsceneView} (\texttt{CUT\_L2\_CaveIn}) & Sets \texttt{caveInSeen}; locks dark cave ambient lighting \\
+B9 & L2 & \texttt{Trigger\_ForemanJournal} (\texttt{[E]}, Opt.) & \texttt{DocumentView} (\texttt{JRN\_ForemanJournal}) & Adds \texttt{ITEM\_ForemanJournal}; sets \texttt{foundForemanJournal} \\
+B10 & L2 & \texttt{Trigger\_DynamitePickup} (\texttt{[E]}) & Inventory toast banner & Adds \texttt{ITEM\_Dynamite}; sets \texttt{hasDynamite} \\
+B11 & L2 & \texttt{Trigger\_BlastRubble} (\texttt{[E]}) & Explosion SFX + destroys \texttt{RubbleBlockade} & Sets \texttt{rubbleCleared}; opens central fork chamber \\
+B12a & L2 & \texttt{NPC\_BrassHarlan\_L2} (\texttt{spareBrass}, \texttt{[E]}) & \texttt{DialogueView} (\texttt{DLG\_L2\_BrassShortcut}) & Sets \texttt{brassShortcutOpened}; lowers \texttt{LiftSafetyGate} \\
+B12b & L2 & \texttt{Trigger\_Detonator} (\texttt{turnedInBrass}, \texttt{[E]}) & \texttt{DocumentView} (\texttt{JRN\_EmptyCell}) & Adds \texttt{ITEM\_Detonator}; sets \texttt{hasDetonator}; opens gate \\
+B13 & L2 & \texttt{Trigger\_ShaftLift} (\texttt{[E]}) & \texttt{CutsceneView} (\texttt{CUT\_L2\_Outro}) $\rightarrow$ \texttt{LoadingScreen} & Sets \texttt{act2Complete}; loads \texttt{LVL\_3} asynchronously \\
+B14 & L3 & \texttt{LevelStoryDirector.Start()} & \texttt{CutsceneView} (\texttt{CUT\_L3\_Arrival}) & Sets \texttt{arrivedRidge}; spawns Ally Brass iff \texttt{spareBrass} \\
+B15 & L3 & \texttt{Trigger\_LuLedger} (\texttt{[E]}, Opt.) & \texttt{DocumentView} (\texttt{JRN\_LuLedger}) & Sets \texttt{foundLuLedger}; logs syndicate contract \\
+B16a & L3 & \texttt{Trigger\_MeetLu\_Spared} (\texttt{ZoneEnter}) & \texttt{DialogueView} (\texttt{DLG\_L3\_MeetLu\_Spared}) & Sets \texttt{metLu}; starts 10-gem Showdown \\
+B16b & L3 & \texttt{Trigger\_MeetLu\_TurnedIn} (\texttt{ZoneEnter}) & \texttt{DialogueView} (\texttt{DLG\_L3\_MeetLu\_TurnedIn}) & Sets \texttt{metLu}; starts solo 10-gem Showdown \\
+B17 & L3 & \texttt{LevelStoryDirector} (\texttt{matchWon}) & \texttt{BannerView} toast + objective update & Sets \texttt{gemsHeld}; enables Mother Vein seal charge \\
+B18 & L3 & \texttt{Trigger\_SealMotherVein} (\texttt{[E]}) & Explosion SFX + \texttt{CutsceneView} (\texttt{CUT\_L3\_Ending}) & Sets \texttt{endingSeen}, \texttt{act3Complete}; unlocks \texttt{JRN\_MotherVein}; loads Menu \\
+\bottomrule
+\caption{Complete Assignment 3 Story-Beat Implementation Matrix (verified against \texttt{story.json} and scene triggers).}
+\label{tab:beats}
+\end{longtable}
+\end{singlespace}
+
+\subsection{Story Flow Diagram}
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.80\textheight, keepaspectratio]{figures/story_flow.png}
+    \caption{Complete state-flow diagram covering Act I, the \texttt{spareBrass} / \texttt{turnedInBrass} split, Act II, Act III, and the Epilogue loop.}
+    \label{fig:flow}
+\end{figure}
+
+\subsection{Story Variables / Flags Registry (22 Flags)}
+All campaign state is stored in \texttt{StoryStateManager.Instance} (\texttt{DontDestroyOnLoad}, persistent JSON serialization via \texttt{PlayerPrefs}) using a \texttt{HashSet<string>} backed by an \texttt{OnFlagSet} event:
+\begin{singlespace}
+\footnotesize
+\begin{longtable}{@{}p{3.6cm} p{1.4cm} p{4.0cm} p{5.4cm}@{}}
+\toprule
+\textbf{Flag Identifier} & \textbf{Scope} & \textbf{Setter} & \textbf{Gameplay / UI Effect} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Flag Identifier} & \textbf{Scope} & \textbf{Setter} & \textbf{Gameplay / UI Effect} \\
+\midrule
+\endhead
+\texttt{introSeen} & L1 & \texttt{CUT\_L1\_Intro} & Marks crawl complete; unlocks Silas objective \\
+\texttt{metSilas} & L1 & \texttt{DLG\_L1\_MeetSilas} & Unlocks 5-gem quest, L1 clues, \texttt{JRN\_Silas}, \texttt{JRN\_RubyVein} \\
+\texttt{foundWantedPoster} & L1 & \texttt{Trigger\_WantedPoster} & Unlocks \texttt{JRN\_LuWanted} in Codex \\
+\texttt{foundForemanLetter} & L1 & \texttt{Trigger\_ForemanLetter} & Adds \texttt{ITEM\_ForemanLetter} \& \texttt{JRN\_ForemanLetter} \\
+\texttt{gemsRecovered} & L1 & \texttt{LevelStoryDirector} (\texttt{>=5} gems) & Unlocks Brass confrontation in L1 \\
+\texttt{brassConfronted} & L1 & \texttt{DLG\_L1\_ConfrontBrass} & Unlocks Mine Road Gate transition \\
+\texttt{spareBrass} & L1--L3 & Choice A in Brass dialogue & Enables Brass lift shortcut, Ally recap, Ally in L3 \\
+\texttt{turnedInBrass} & L1--L3 & Choice B in Brass dialogue & Enables flooded detonator route, jailbreak clue, solo L3 \\
+\texttt{act1Complete} & L1 & \texttt{Trigger\_MineRoadGate} & Unlocks Chapter II in Main Menu Level Select \\
+\texttt{caveInSeen} & L2 & \texttt{CUT\_L2\_CaveIn} & Unlocks Hollow Mine exploration objectives \\
+\texttt{foundForemanJournal} & L2 & \texttt{Trigger\_ForemanJournal} & Adds \texttt{ITEM\_ForemanJournal} \& \texttt{JRN\_ForemanJournal} \\
+\texttt{hasDynamite} & L2 & \texttt{Trigger\_DynamitePickup} & Enables blasting the sandstone rubble blockade \\
+\texttt{rubbleCleared} & L2 & \texttt{Trigger\_BlastRubble} & Deactivates \texttt{RubbleBlockade}; opens fork chamber \\
+\texttt{brassShortcutOpened} & L2 & \texttt{DLG\_L2\_BrassShortcut} & Opens lift gate on \texttt{spareBrass} branch \\
+\texttt{hasDetonator} & L2 & \texttt{Trigger\_Detonator} & Adds \texttt{ITEM\_Detonator}, unlocks \texttt{JRN\_EmptyCell} \& gate \\
+\texttt{act2Complete} & L2 & \texttt{Trigger\_ShaftLift} & Unlocks Chapter III in Main Menu Level Select \\
+\texttt{arrivedRidge} & L3 & \texttt{CUT\_L3\_Arrival} & Enables camp ledger \& Lu confrontation triggers \\
+\texttt{foundLuLedger} & L3 & \texttt{Trigger\_LuLedger} & Unlocks \texttt{JRN\_LuLedger} contract entry \\
+\texttt{metLu} & L3 & \texttt{Trigger\_MeetLu\_*} & Activates climax 10-gem / 30-second Gem Grab objective \\
+\texttt{gemsHeld} & L3 & \texttt{LevelStoryDirector} (\texttt{matchWon}) & Unlocks Mother Vein final detonation charge \\
+\texttt{endingSeen} & L3 & \texttt{CUT\_L3\_Ending} & Unlocks \texttt{JRN\_MotherVein} \& Menu Epilogue \\
+\texttt{act3Complete} & L3 & \texttt{Trigger\_SealMotherVein} & Marks full campaign completion \\
+\bottomrule
+\caption{Complete dictionary of all 22 registered flags in \texttt{StoryDatabase.asset}.}
+\label{tab:flags}
+\end{longtable}
+\end{singlespace}
+
+\subsection{Dialogue Data Format \& Engineering Rationale}
+All narrative strings reside outside C\# source code inside a single declarative JSON master specification (\texttt{Assets/StoryData/Source/story.json}), compiled in-editor by \texttt{StoryDataImporter.cs} into typed Unity \texttt{ScriptableObject} assets (\texttt{DialogueData}, \texttt{ObjectiveData}, \texttt{ItemData}, \texttt{JournalEntryData}, \texttt{CutsceneData}, \texttt{LevelData}, \texttt{SpeakerData}) aggregated inside \texttt{Assets/Resources/StoryDatabase.asset}. Selecting \texttt{ScriptableObject} assets populated from JSON gives three concrete benefits: zero hard-coded dialogue text inside runtime MonoBehaviours, type-safe Inspector wiring on \texttt{NarrativeTrigger} assets with stable GUIDs across rebuilds, and trivial non-programmer editing of dialogue lines, speaker tints, or flag names followed by a one-click re-import.
+
+% ==============================================================================
+% SECTION 7: ART AND AESTHETIC
+% ==============================================================================
+\section{Art and Aesthetic}
+
+\begin{itemize}[nosep]
+    \item \textbf{Three-Act Lighting \& Palette Arc:} Chapter I opens under baked high-noon sandstone light (\texttt{timeOfDay = 0.34}) framed against wooden storehouses and warm yellow saloon chandeliers. Chapter II plunges into pitch-black mine drift stone illuminated solely by flickering ruby crystal point lights, dusty spotlight shafts, and the player's warm oil lantern (\texttt{[F]}). Chapter III erupts at Ruby Ridge beneath a crimson sunset (\texttt{timeOfDay = 0.56}, fog tint \texttt{(0.48, 0.15, 0.14)}), visually reinforcing Lu's escalating threat.
+    \item \textbf{UI Typography \& Materiality:} Display headers render in Google Fonts' stencil slab \texttt{Rye-Regular} (\texttt{Rye\_SDF.asset}), paired with legible editorial serif \texttt{Lora-Regular} (\texttt{Lora\_SDF.asset}) over Kenney Adventure 9-sliced brown leather and stitched parchment sprites (\texttt{panel\_brown\_corners\_b}, \texttt{panelInset\_beige}).
+    \item \textbf{Audio Landscape:} Background western guitar/frontier music blends with spatially positioned honky-tonk saloon piano inside Silver Horseshoe, canyon wind loops on open maps, dripping underground cavern echoes in Level 2, creaking saloon batwing doors, and synthesized revolver/explosion feedback.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \IfFileExists{figures/screen_menu.png}{
+        \includegraphics[width=0.47\textwidth]{figures/screen_menu.png}\hfill
+    }{
+        \fbox{\parbox[c][3.2cm][c]{0.45\textwidth}{\centering\small\texttt{[Placeholder: MainMenu.unity Play Mode Screenshot --- upload figures/screen\_menu.png]}}}
+    }
+    \IfFileExists{figures/screen_l1.png}{
+        \includegraphics[width=0.47\textwidth]{figures/screen_l1.png}
+    }{
+        \fbox{\parbox[c][3.2cm][c]{0.45\textwidth}{\centering\small\texttt{[Placeholder: Level1 Dialogue / Choice Screenshot --- upload figures/screen\_l1.png]}}}
+    }\\[0.6em]
+    \IfFileExists{figures/screen_l2.png}{
+        \includegraphics[width=0.47\textwidth]{figures/screen_l2.png}\hfill
+    }{
+        \fbox{\parbox[c][3.2cm][c]{0.45\textwidth}{\centering\small\texttt{[Placeholder: Level2 Hollow Mine Lantern Screenshot --- upload figures/screen\_l2.png]}}}
+    }
+    \IfFileExists{figures/screen_l3.png}{
+        \includegraphics[width=0.47\textwidth]{figures/screen_l3.png}
+    }{
+        \fbox{\parbox[c][3.2cm][c]{0.45\textwidth}{\centering\small\texttt{[Placeholder: Level3 Ruby Ridge Showdown Screenshot --- upload figures/screen\_l3.png]}}}
+    }
+    \caption{Prototype environment and UI art plates across Menu and Chapters I--III (\texttt{\textbackslash IfFileExists} automatically embeds captured PNGs when placed in \texttt{docs/gdd/figures/}).}
+    \label{fig:screens}
+\end{figure}
+
+% ==============================================================================
+% SECTION 8: STORY IN THE PROTOTYPE
+% ==============================================================================
+\section{Story in the Prototype}
+
+Table~\ref{tab:timestamps} maps every implemented story beat to its gameplay trigger and video walkthrough verification slot. Before recording, \texttt{Assignment3Validator.cs} verified zero compiler errors, all 12 dialogue assets, and graph reachability from Main Menu through both branching routes and 50 randomized out-of-order exploration permutations (documented in \texttt{docs/selftest\_report.md}).
+
+\begin{singlespace}
+\small
+\begin{longtable}{@{}p{1.2cm} p{4.2cm} p{5.8cm} p{3.2cm}@{}}
+\toprule
+\textbf{Beat} & \textbf{Prototype Scene \& Asset} & \textbf{Observed Runtime Event} & \textbf{Video Timestamp} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Beat} & \textbf{Prototype Scene \& Asset} & \textbf{Observed Runtime Event} & \textbf{Video Timestamp} \\
+\midrule
+\endhead
+Menu & \texttt{MainMenu.unity} & Launch screen, Level Select lock state, click Start & \texttt{[TIMESTAMP]} \\
+B1 & \texttt{Level1\_SilverHorseshoe} (\texttt{CUT\_L1\_Intro}) & Letterbox opening text crawl \& camera flyover & \texttt{[TIMESTAMP]} \\
+B2 & \texttt{Trigger\_MeetSilas} & Bar interaction, Silas dialogue (\texttt{metSilas}) & \texttt{[TIMESTAMP]} \\
+B3--B4 & \texttt{WantedPoster} / \texttt{ForemanLetter} & Document reader overlay + Codex/Inventory updates & \texttt{[TIMESTAMP]} \\
+B5 & \texttt{LevelStoryDirector} (L1) & Collecting 5th town ruby sets \texttt{gemsRecovered} & \texttt{[TIMESTAMP]} \\
+B6 & \texttt{NPC\_BrassHarlan\_L1} & Moral choice: Spare vs.\ Turn In Brass Harlan & \texttt{[TIMESTAMP]} \\
+B7 & \texttt{Trigger\_MineRoadGate} & Outro cutscene $\rightarrow$ async \texttt{LoadingScreen} recap & \texttt{[TIMESTAMP]} \\
+B8--B11 & \texttt{Level2\_HollowMine} & Cave-in, \texttt{[F]} lantern, ledger, dynamite \& blast & \texttt{[TIMESTAMP]} \\
+B12a/b & \texttt{NPC\_BrassHarlan\_L2} / \texttt{Detonator} & Branched lift unlock (shortcut vs.\ flooded note) & \texttt{[TIMESTAMP]} \\
+B13 & \texttt{Trigger\_ShaftLift} & Ascent cutscene $\rightarrow$ branch-aware loading recap & \texttt{[TIMESTAMP]} \\
+B14--B16 & \texttt{Level3\_RubyRidge} & Sunset arrival, ledger clue, Ally/Solo Lu dialogue & \texttt{[TIMESTAMP]} \\
+B17 & \texttt{LevelStoryDirector} (L3) & Hold 10 rubies for 30s countdown (\texttt{gemsHeld}) & \texttt{[TIMESTAMP]} \\
+B18 & \texttt{Trigger\_SealMotherVein} & Sealing blast, Lu escape cliffhanger, Menu Epilogue & \texttt{[TIMESTAMP]} \\
+\bottomrule
+\caption{Prototype walkthrough verification checklist with recording \texttt{[TIMESTAMP]} slots.}
+\label{tab:timestamps}
+\end{longtable}
+\end{singlespace}
+
+\end{document}

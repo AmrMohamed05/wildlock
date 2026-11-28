@@ -1,0 +1,43 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#FBF3E4', 'primaryTextColor': '#2B1B0E', 'primaryBorderColor': '#8C5A2B', 'lineColor': '#5A381E', 'secondaryColor': '#EFE1C6', 'tertiaryColor': '#F7EBDC', 'fontSize': '14px'}}}%%
+flowchart TD
+    MM["Main Menu Scene<br/>(Start / Level Select / Restart / Quit)"] -->|"Start Campaign"| L1_Intro
+
+    subgraph ACT1["Act I — Level 1: Silver Horseshoe (LVL_1)"]
+        direction TB
+        L1_Intro["B1: Opening Crawl Cutscene (CUT_L1_Intro)<br/>Sets: introSeen"] --> L1_Silas["B2: Speak to Silas Hollis (DLG_L1_MeetSilas)<br/>Sets: metSilas | Unlocks: JRN_Silas, JRN_RubyVein"]
+        L1_Silas --> L1_Clue1["B3 (Opt): Bounty Notice Signboard<br/>Sets: foundWantedPoster | JRN_LuWanted"]
+        L1_Silas --> L1_Clue2["B4 (Opt): Blasted Wagon Letter<br/>Adds: ITEM_ForemanLetter | foundForemanLetter"]
+        L1_Silas --> L1_Gems["B5: Recover 5 Town Rubies<br/>Sets: gemsRecovered"]
+        L1_Gems --> L1_Brass["B6: Confront Brass Harlan (DLG_L1_ConfrontBrass)<br/>Sets: brassConfronted"]
+        L1_Brass -->|"Choice A"| Choice_Spare["Spare Brass Harlan<br/>Sets: spareBrass"]
+        L1_Brass -->|"Choice B"| Choice_TurnIn["Turn Brass In to Deputies<br/>Sets: turnedInBrass"]
+        Choice_Spare --> L1_Gate["B7: Ride Out Mine Road Gate (CUT_L1_Outro)<br/>Sets: act1Complete"]
+        Choice_TurnIn --> L1_Gate
+    end
+
+    L1_Gate -->|"Async LoadingScreen (Recap adapts to spareBrass vs turnedInBrass)"| L2_Intro
+
+    subgraph ACT2["Act II — Level 2: The Hollow Mine (LVL_2)"]
+        direction TB
+        L2_Intro["B8: Cave-In Cutscene (CUT_L2_CaveIn)<br/>Sets: caveInSeen | Toggle Lantern [F]"] --> L2_Clue["B9 (Opt): Foreman Shift Ledger<br/>Adds: ITEM_ForemanJournal | foundForemanJournal"]
+        L2_Intro --> L2_Dyn["B10: Collect Miner's Dynamite<br/>Adds: ITEM_Dynamite | Sets: hasDynamite"]
+        L2_Dyn --> L2_Blast["B11: Blast Rockslide Rubble<br/>Sets: rubbleCleared"]
+        L2_Blast -->|"If spareBrass"| L2_BranchA["B12a (Branch A): Brass Opens Lift Shortcut<br/>(DLG_L2_BrassShortcut) | Sets: brassShortcutOpened"]
+        L2_Blast -->|"If turnedInBrass"| L2_BranchB["B12b (Branch B): Scavenge Flooded Detonator<br/>Adds: ITEM_Detonator | Sets: hasDetonator, JRN_EmptyCell"]
+        L2_BranchA --> L2_Lift["B13: Ride Shaft Lift Up (CUT_L2_Outro)<br/>Sets: act2Complete"]
+        L2_BranchB --> L2_Lift
+    end
+
+    L2_Lift -->|"Async LoadingScreen (Recap adapts to Ally vs Solo Ascent)"| L3_Intro
+
+    subgraph ACT3["Act III — Level 3: Ruby Ridge Showdown (LVL_3)"]
+        direction TB
+        L3_Intro["B14: Ridge Arrival Cutscene (CUT_L3_Arrival)<br/>Sets: arrivedRidge"] --> L3_Clue["B15 (Opt): Syndicate Contract<br/>Sets: foundLuLedger | JRN_LuLedger"]
+        L3_Intro -->|"If spareBrass"| L3_LuA["B16a: Confront Lu w/ Brass Ally<br/>(DLG_L3_MeetLu_Spared) | Sets: metLu"]
+        L3_Intro -->|"If turnedInBrass"| L3_LuB["B16b: Confront Lu Solo (Brass Escaped)<br/>(DLG_L3_MeetLu_TurnedIn) | Sets: metLu"]
+        L3_LuA --> L3_Showdown["B17: 30s Gem Grab Hold (10+ Rubies)<br/>Sets: gemsHeld"]
+        L3_LuB --> L3_Showdown
+        L3_Showdown --> L3_Ending["B18: Ignite Mother Vein Charges (CUT_L3_Ending)<br/>Sets: endingSeen, act3Complete | Unlocks: JRN_MotherVein"]
+    end
+
+    L3_Ending -->|"Cliffhanger Return"| Epilogue["Main Menu Epilogue &amp; Full Level Select"]
