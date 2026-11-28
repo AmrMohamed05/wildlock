@@ -805,15 +805,36 @@ namespace Wildlock.Editor
                 gm.showChecklistOverlay = false;
             }
 
-            // Switch player character to Adam Cole skin (index 1: HeroSkin_AdamVanguard)
+            // Keep ONLY HeroSkin_AdamVanguard in Assignment 3 scenes so unused skins (Guard/Lu/Armature/Kyle) never show or mimic
             WildlockPlayerController pc = UnityEngine.Object.FindAnyObjectByType<WildlockPlayerController>();
-            if (pc != null && pc.characterSkins != null && pc.characterSkins.Length > 1)
+            if (pc != null && pc.characterSkins != null && pc.characterSkins.Length > 0)
             {
-                for (int i = 0; i < pc.characterSkins.Length; i++)
+                GameObject adamSkin = null;
+                foreach (GameObject s in pc.characterSkins)
                 {
-                    if (pc.characterSkins[i] != null) pc.characterSkins[i].SetActive(i == 1);
+                    if (s == null) continue;
+                    if (adamSkin == null && s.name.IndexOf("Adam", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        adamSkin = s;
+                    }
+                    else
+                    {
+                        UnityEngine.Object.DestroyImmediate(s);
+                    }
                 }
-                pc.activeSkinIndex = 1;
+                if (adamSkin != null)
+                {
+                    adamSkin.SetActive(true);
+                    pc.characterSkins = new[] { adamSkin };
+                    pc.activeSkinIndex = 0;
+                    pc.allowSkinSwap = false;
+
+                    WildlockCameraDirector camDir = UnityEngine.Object.FindAnyObjectByType<WildlockCameraDirector>();
+                    if (camDir != null)
+                    {
+                        camDir.playerVisualMeshesToHideInFPS = new[] { adamSkin };
+                    }
+                }
             }
 
             // Disable A2's duplicate friendly Sheriff_Adam NPC since player plays AS Adam Cole
@@ -1475,7 +1496,8 @@ namespace Wildlock.Editor
             Scene scene = OpenFreshLevelCopy(scenePath);
             InstantiateStoryUI(uiPrefab);
 
-            // Destroy placeholder SampleScene town/arena objects & A2 combat bots so Chapter 1 street is clean
+            // Keep original SampleScene Level 1 town props (Water Tower, General Store, barrels, boxes, carriage, reg gem, mine, signs)
+            // and ONLY remove old saloon_marmoset, duplicate A2 bots, and A2 primitive arena mechanics / white capsules.
             DestroySceneObjectsByName(scene,
                 "saloon_marmoset",
                 "Wildlock_2v2_AdamPack_NPCs",
@@ -1483,14 +1505,6 @@ namespace Wildlock.Editor
                 "Outlaw_Lu (Mine Cart Boss)",
                 "Sheriff_Adam (Duo Partner)",
                 "Interactive_Arena_Mechanics",
-                "Water Tower Water Tanker",
-                "barrels", "barrels (1)",
-                "boxes", "boxes (1)",
-                "lpcarriage2",
-                "mine",
-                "reg gem",
-                "Sign_final_attempt",
-                "source", "source (1)",
                 "player", "player (1)", "player (2)", "player (3)");
 
             WildlockGameManager gm = UnityEngine.Object.FindAnyObjectByType<WildlockGameManager>();
@@ -1528,49 +1542,43 @@ namespace Wildlock.Editor
             dir.levelAmbienceClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Ambience/Amb_Wind.mp3");
             dir.ambienceVolume = 0.28f;
 
-            // Real Western Saloon Exterior on Main Street. Door zone, exit spawn & porch props are derived
-            // from the measured building bounds so the player can never be teleported inside its colliders.
+            // Real Western Saloon Exterior on Main Street.
+            // Shrink inner wall BoxCollider to 0.62x on X/Z so player can walk freely onto the wooden porch steps & doors.
             GameObject saloonExtRoot = new GameObject("SilverHorseshoe_SaloonExterior");
             saloonExtRoot.transform.SetParent(storyRoot.transform, false);
             GameObject saloonBuilding = PlaceFbxNormalized("Assets/Art/Environments/Saloon/source/WesternSaloon.fbx", saloonExtRoot.transform,
-                "WesternSaloon_Building", new Vector3(-112.5f, 0f, -22.5f), 0f, 8.2f, "Assets/Art/Environments/Saloon/textures");
+                "WesternSaloon_Building", new Vector3(-112.5f, 0f, -21.5f), 0f, 8.2f, "Assets/Art/Environments/Saloon/textures");
 
-            Bounds extB = new Bounds(new Vector3(-112.5f, 4f, -22.5f), new Vector3(12f, 8f, 12f));
-            if (saloonBuilding != null && TryComputeRendererBounds(saloonBuilding, out Bounds measuredExt)) extB = measuredExt;
+            Bounds extB = new Bounds(new Vector3(-112.5f, 4f, -21.5f), new Vector3(12f, 8f, 12f));
+            if (saloonBuilding != null)
+            {
+                if (TryComputeRendererBounds(saloonBuilding, out Bounds measuredExt)) extB = measuredExt;
+                BoxCollider innerWallCol = saloonBuilding.GetComponentInChildren<BoxCollider>(true);
+                if (innerWallCol != null)
+                {
+                    innerWallCol.size = new Vector3(innerWallCol.size.x * 0.62f, innerWallCol.size.y, innerWallCol.size.z * 0.62f);
+                }
+            }
 
-            // Front of the saloon = side facing the main street (where the street rubies spawn)
             Vector3 streetPt = new Vector3(-126f, 0f, -8f);
             Vector3 frontEdge = extB.ClosestPoint(new Vector3(streetPt.x, extB.center.y, streetPt.z));
             frontEdge.y = 0f;
             Vector3 outDir = new Vector3(streetPt.x - frontEdge.x, 0f, streetPt.z - frontEdge.z);
             outDir = outDir.sqrMagnitude > 0.01f ? outDir.normalized : Vector3.forward;
-            Vector3 sideDir = Vector3.Cross(Vector3.up, outDir);
             float frontYaw = Quaternion.LookRotation(outDir, Vector3.up).eulerAngles.y;
 
-            Vector3 exitSpot = frontEdge + outDir * 2.6f;
-            exitSpot.x = Mathf.Clamp(exitSpot.x, -152.5f, -98.5f);
-            exitSpot.z = Mathf.Clamp(exitSpot.z, -37.5f, 17.0f);
-            exitSpot = SnapToGround(exitSpot, 0.1f);
+            Vector3 exitSpot = SnapToGround(new Vector3(-122.5f, 0.2f, -21.5f), 0.1f);
 
-            PlaceFbxNormalized("Assets/Art/Environments/SaloonDoors/source/doors.fbx", saloonExtRoot.transform,
-                "SaloonSwingingDoors", frontEdge + outDir * 0.15f, frontYaw, 2.3f, "Assets/Art/Environments/SaloonDoors/textures", addMeshColliders: false);
-            PlaceFbxNormalized($"{WT}/Modular/Signs/Saloon Sign A.fbx", saloonExtRoot.transform, "SaloonSign", frontEdge + outDir * 0.3f + Vector3.up * 3.8f, frontYaw, 1.3f, null, false);
-            PlaceFbxNormalized($"{WT}/Clutter/Hitching Post.fbx", saloonExtRoot.transform, "SaloonHitchingPost", frontEdge + outDir * 1.8f - sideDir * 4.2f, frontYaw, 1.15f);
-            PlaceFbxNormalized($"{WT}/Clutter/Trough A.fbx", saloonExtRoot.transform, "SaloonTrough", frontEdge + outDir * 1.8f + sideDir * 4.2f, frontYaw, 0.75f);
-            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", frontEdge + outDir * 0.9f - sideDir * 2.6f, 15f, 1.0f);
-            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonExtRoot.transform, "SaloonPorchLantern", frontEdge + outDir * 0.4f + sideDir * 2.2f + Vector3.up * 2.3f, 0f, 0.45f, null, false);
-            CreatePointLight(saloonExtRoot.transform, "SaloonPorchWarmGlow", frontEdge + outDir * 1.2f + Vector3.up * 2.5f, new Color(1f, 0.72f, 0.30f), 6f, 10f);
+            PlaceFbxNormalized($"{WT}/Clutter/Hitching Post.fbx", saloonExtRoot.transform, "SaloonHitchingPost", new Vector3(-121.5f, 0f, -17.5f), 90f, 1.15f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Trough A.fbx", saloonExtRoot.transform, "SaloonTrough", new Vector3(-121.5f, 0f, -25.5f), 90f, 0.75f, null, false);
+            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", frontEdge + outDir * 0.6f, 15f, 1.0f);
+            PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonExtRoot.transform, "SaloonPorchLantern", frontEdge + outDir * 0.25f + Vector3.up * 2.3f, 0f, 0.45f, null, false);
+            CreatePointLight(saloonExtRoot.transform, "SaloonPorchWarmGlow", frontEdge + outDir * 0.9f + Vector3.up * 2.5f, new Color(1f, 0.72f, 0.30f), 6f, 10f);
 
-            // Never spawn the player inside the saloon footprint
+            // Spawn player safely in open Main Street clear of the saloon & props
             if (pc != null)
             {
-                Bounds keepOut = extB;
-                keepOut.Expand(new Vector3(1.0f, 0f, 1.0f));
-                Vector3 pp = pc.transform.position;
-                if (keepOut.Contains(new Vector3(pp.x, extB.center.y, pp.z)))
-                {
-                    pc.transform.SetPositionAndRotation(exitSpot + Vector3.up * 0.05f, Quaternion.Euler(0f, frontYaw, 0f));
-                }
+                pc.transform.SetPositionAndRotation(exitSpot + Vector3.up * 0.05f, Quaternion.Euler(0f, 65f, 0f));
             }
 
             // Fully enclosed, walkable Saloon Interior at (120, 0, 0) linked via SaloonDoorTeleporter
@@ -1663,7 +1671,7 @@ namespace Wildlock.Editor
             SaloonDoorTeleporter enterTp = enterDoorGo.AddComponent<SaloonDoorTeleporter>();
             enterTp.promptLabel = "Enter Silver Horseshoe Saloon";
             enterTp.destination = spawnInside.transform;
-            enterTp.interactRadius = 3.0f;
+            enterTp.interactRadius = 4.8f;
             enterTp.useBoundsZone = true;
             enterTp.zoneCenter = extB.center;
             enterTp.zoneSize = extB.size;
@@ -1680,7 +1688,7 @@ namespace Wildlock.Editor
             SaloonDoorTeleporter exitTp = exitDoorGo.AddComponent<SaloonDoorTeleporter>();
             exitTp.promptLabel = "Step Outside to Main Street";
             exitTp.destination = spawnOutside.transform;
-            exitTp.interactRadius = 2.2f;
+            exitTp.interactRadius = 3.2f;
             exitTp.doorSfxClip = doorClip;
             exitTp.overrideBounds = true;
             exitTp.newMinX = -153.5f;
@@ -1710,7 +1718,7 @@ namespace Wildlock.Editor
                 ps.Play();
             }
 
-            // Town Dressing & Environmental Storytelling (Real 3D Props, zero primitive boxes)
+            // Town Dressing & Environmental Storytelling (Windmill moved away from original Water Tower)
             GameObject envRoot = new GameObject("EnvironmentalClues_L1");
             envRoot.transform.SetParent(storyRoot.transform, false);
             PlaceFbxNormalized($"{WT}/Nature/Cactus A.fbx", envRoot.transform, "TownCactus_1", new Vector3(-145.5f, 0f, -26.5f), 25f, 2.4f);
@@ -1720,7 +1728,7 @@ namespace Wildlock.Editor
             PlaceFbxNormalized($"{WT}/Transportation/Cart A.fbx", envRoot.transform, "Env_BlastedWagon", new Vector3(-131.5f, 0f, 7.2f), 32f, 1.8f);
             PlaceFbxNormalized($"{WT}/Clutter/Crate.fbx", envRoot.transform, "Env_WagonCrate", new Vector3(-129.8f, 0f, 6.2f), 18f, 0.9f);
             PlaceFbxNormalized($"{WT}/Clutter/Wheel A.fbx", envRoot.transform, "Env_DetachedWheel", new Vector3(-133.2f, 0f, 6.5f), 78f, 0.95f, null, true, new Vector3(72f, 0f, 0f));
-            PlaceFbxNormalized($"{WT}/Miscellaneous/Windmill.fbx", envRoot.transform, "TownWindmill", new Vector3(-99.5f, 0f, 12.5f), -125f, 9.5f);
+            PlaceFbxNormalized($"{WT}/Miscellaneous/Windmill.fbx", envRoot.transform, "TownWindmill", new Vector3(-148.0f, 0f, -18.0f), -125f, 9.5f);
             PlaceFbxNormalized($"{WT}/Clutter/Bucket.fbx", envRoot.transform, "WellBucket", new Vector3(-120.5f, 0f, -6.5f), 0f, 0.5f);
 
             // Beat B2: Meet Silas inside Silver Horseshoe Saloon behind the Bar
@@ -1737,13 +1745,16 @@ namespace Wildlock.Editor
             tSilas.playDoorSfx = true;
             tSilas.customDoorClip = doorClip;
 
-            // Beat B3: Wanted Poster on Sheriff Town Signboard
+            // Beat B3: Wanted Poster on Sheriff Town Signboard (uses original Sign_final_attempt when present)
             GameObject signObj = GameObject.Find("Sign_final_attempt");
             Vector3 posterPos = signObj != null ? signObj.transform.position : SnapToGround(new Vector3(-121f, 0f, -11.5f), 0f);
             GameObject posterGo = new GameObject("Trigger_WantedPoster");
             posterGo.transform.SetParent(storyRoot.transform, false);
             posterGo.transform.position = posterPos;
-            PlaceFbxNormalized($"{WT}/Modular/Signs/Sheriff Sign A.fbx", posterGo.transform, "SheriffSignModel", posterPos, 0f, 1.8f, null, false);
+            if (signObj == null)
+            {
+                PlaceFbxNormalized($"{WT}/Modular/Signs/Sheriff Sign A.fbx", posterGo.transform, "SheriffSignModel", posterPos, 0f, 1.8f, null, false);
+            }
             NarrativeTrigger tPoster = posterGo.AddComponent<NarrativeTrigger>();
             tPoster.beatId = "B3";
             tPoster.mode = NarrativeTrigger.TriggerMode.Interact;
@@ -1770,12 +1781,15 @@ namespace Wildlock.Editor
             tLetter.flagOnComplete = "foundForemanLetter";
             if (letterProp != null) tLetter.deactivateOnComplete = new[] { letterProp };
 
-            // Main Street spilled Ruby Mine Cart (anchors Level 1's 5-gem recovery objective right in front of the Saloon)
-            GameObject l1Cart = PlacePrefabNative($"{LOAF}/MineCart/Mine_Cart_AB_grp.prefab", envRoot.transform,
-                "Level1_RubySpillCart", new Vector3(-128f, 0.05f, -4f), 25f, 1.1f);
-            if (l1Cart != null && gm != null)
+            // Keep original central 'reg gem' cart if present, otherwise add Level1_RubySpillCart
+            if (GameObject.Find("reg gem") == null)
             {
-                gm.centralMineCartTransform = l1Cart.transform;
+                GameObject l1Cart = PlacePrefabNative($"{LOAF}/MineCart/Mine_Cart_AB_grp.prefab", envRoot.transform,
+                    "Level1_RubySpillCart", new Vector3(-128f, 0.05f, -4f), 25f, 1.1f);
+                if (l1Cart != null && gm != null)
+                {
+                    gm.centralMineCartTransform = l1Cart.transform;
+                }
             }
 
             // Beat B6: Player Choice — Corner Brass Harlan along Main Street East of Saloon

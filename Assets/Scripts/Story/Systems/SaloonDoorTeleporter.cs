@@ -27,7 +27,7 @@ namespace Wildlock.Story
         private bool _wasPromptOwner;
         private float _cooldownUntil;
 
-        private void Update()
+        private void LateUpdate()
         {
             if (StoryInputGate.IsBlocked || Time.time < _cooldownUntil)
             {
@@ -53,7 +53,7 @@ namespace Wildlock.Story
 
             if (dist <= interactRadius && !NarrativeTrigger.HasActivePrompt)
             {
-                InteractionPromptView.ShowPrompt(promptLabel);
+                InteractionPromptView.ShowPrompt($"[E] {promptLabel}");
                 _wasPromptOwner = true;
 
 #if ENABLE_INPUT_SYSTEM

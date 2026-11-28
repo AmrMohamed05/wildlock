@@ -21,6 +21,7 @@ namespace Wildlock.Story
 
         private static NarrativeTrigger _activePromptTrigger;
         private static int _lastPromptFrame = -1;
+        private static bool _narrativeOwnsPrompt;
 
         /// <summary>
         /// True during frames when a nearby Interact NarrativeTrigger holds the E prompt.
@@ -146,7 +147,11 @@ namespace Wildlock.Story
 
             if (StoryInputGate.IsBlocked || WildlockPlayerController.Instance == null)
             {
-                InteractionPromptView.HidePrompt();
+                if (_narrativeOwnsPrompt)
+                {
+                    _narrativeOwnsPrompt = false;
+                    InteractionPromptView.HidePrompt();
+                }
                 return;
             }
 
@@ -169,10 +174,12 @@ namespace Wildlock.Story
 
             if (_activePromptTrigger != null)
             {
+                _narrativeOwnsPrompt = true;
                 InteractionPromptView.ShowPrompt($"[E] {_activePromptTrigger.promptLabel}");
             }
-            else
+            else if (_narrativeOwnsPrompt)
             {
+                _narrativeOwnsPrompt = false;
                 InteractionPromptView.HidePrompt();
             }
         }

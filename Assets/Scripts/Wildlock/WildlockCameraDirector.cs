@@ -216,10 +216,20 @@ namespace Wildlock
             SetVCamPriority(cutsceneVCam, mode == CameraMode.CutsceneTransition ? 20 : 5);
             SetVCamPriority(overviewVCam, mode == CameraMode.ArenaOverview ? 20 : 5);
 
-            // In First-Person mode, keep cursor rotation synced and optionally hide intrusive headgear
-            if (playerVisualMeshesToHideInFPS != null)
+            bool showBody = (mode != CameraMode.FirstPerson);
+            WildlockPlayerController pc = WildlockPlayerController.Instance;
+            if (pc != null && pc.characterSkins != null && pc.characterSkins.Length > 0)
             {
-                bool showBody = (mode != CameraMode.FirstPerson);
+                for (int i = 0; i < pc.characterSkins.Length; i++)
+                {
+                    if (pc.characterSkins[i] != null)
+                    {
+                        pc.characterSkins[i].SetActive(showBody && i == pc.activeSkinIndex);
+                    }
+                }
+            }
+            else if (playerVisualMeshesToHideInFPS != null)
+            {
                 foreach (GameObject go in playerVisualMeshesToHideInFPS)
                 {
                     if (go != null) go.SetActive(showBody);
