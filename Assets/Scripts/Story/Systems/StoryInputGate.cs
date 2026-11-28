@@ -35,10 +35,11 @@ namespace Wildlock.Story
         {
             if (owner == null) return;
             Blockers.Remove(owner);
-            if (Blockers.Count == 0 && WildlockPlayerController.Instance != null)
+            if (Blockers.Count == 0)
             {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
+                bool inGameplay = WildlockPlayerController.Instance != null;
+                Cursor.lockState = inGameplay ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !inGameplay;
             }
         }
 

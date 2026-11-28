@@ -1577,7 +1577,7 @@ namespace Wildlock.Editor
 
             PlaceFbxNormalized($"{WT}/Clutter/Hitching Post.fbx", saloonExtRoot.transform, "SaloonHitchingPost", new Vector3(-121.5f, 0f, -17.5f), 90f, 1.15f, null, false);
             PlaceFbxNormalized($"{WT}/Clutter/Trough A.fbx", saloonExtRoot.transform, "SaloonTrough", new Vector3(-121.5f, 0f, -25.5f), 90f, 0.75f, null, false);
-            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", frontEdge + outDir * 0.6f, 15f, 1.0f);
+            PlaceFbxNormalized($"{WT}/Clutter/Barrel A.fbx", saloonExtRoot.transform, "SaloonPorchBarrel", new Vector3(-120.2f, 0f, -15.8f), 15f, 1.0f, null, false);
             PlaceFbxNormalized($"{WT}/Clutter/Lantern.fbx", saloonExtRoot.transform, "SaloonPorchLantern", frontEdge + outDir * 0.25f + Vector3.up * 2.3f, 0f, 0.45f, null, false);
             CreatePointLight(saloonExtRoot.transform, "SaloonPorchWarmGlow", frontEdge + outDir * 0.9f + Vector3.up * 2.5f, new Color(1f, 0.72f, 0.30f), 6f, 10f);
 
@@ -1679,7 +1679,7 @@ namespace Wildlock.Editor
             AudioClip doorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/SFX_SaloonDoor.mp3");
             GameObject spawnInside = new GameObject("SaloonInterior_EntrySpawn");
             spawnInside.transform.SetParent(saloonIntRoot.transform, false);
-            spawnInside.transform.SetPositionAndRotation(new Vector3(midX - 1.1f, floorY + 0.15f, minZ + 3.8f), Quaternion.Euler(0f, 35f, 0f));
+            spawnInside.transform.SetPositionAndRotation(new Vector3(midX - 0.8f, floorY + 0.15f, midZ - 1.2f), Quaternion.Euler(0f, 75f, 0f));
 
             GameObject spawnOutside = new GameObject("SaloonExterior_ExitSpawn");
             spawnOutside.transform.SetParent(saloonExtRoot.transform, false);
@@ -1691,7 +1691,7 @@ namespace Wildlock.Editor
             SaloonDoorTeleporter enterTp = enterDoorGo.AddComponent<SaloonDoorTeleporter>();
             enterTp.promptLabel = "Enter Silver Horseshoe Saloon";
             enterTp.destination = spawnInside.transform;
-            enterTp.interactRadius = 4.8f;
+            enterTp.interactRadius = 5.5f;
             enterTp.useBoundsZone = true;
             enterTp.zoneCenter = extB.center;
             enterTp.zoneSize = extB.size;
@@ -1849,20 +1849,26 @@ namespace Wildlock.Editor
             tBrass.flagOnComplete = "brassConfronted";
             tBrass.deactivateOnComplete = new[] { brassNpc };
 
-            // Beat B7: Mine Road Gate (Level 1 -> Level 2 Transition using real Mine Portal + Warning Sign)
-            Vector3 gatePos = SnapToGround(new Vector3(-140.0f, 0f, 8.0f), 0f);
+            // Beat B7: Mine Road Gate (Level 1 -> Level 2 Transition at ground level in front of the Mine entrance)
+            GameObject origMine = GameObject.Find("mine");
+            Vector3 gatePos = origMine != null
+                ? new Vector3(-135.2f, 0.05f, 6.2f)
+                : SnapToGround(new Vector3(-140.0f, 0f, 8.0f), 0f);
             GameObject gateGo = new GameObject("Trigger_MineRoadGate");
             gateGo.transform.SetParent(storyRoot.transform, false);
             gateGo.transform.position = gatePos;
-            PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", gateGo.transform, "MineGatePortalMesh", gatePos, -45f, 3.8f);
-            PlaceFbxNormalized($"{MP}/Mine Warning Sign.fbx", gateGo.transform, "MineGateWarningSign", gatePos + new Vector3(2.8f, 0f, -1.6f), -35f, 1.6f, null, false);
-            PlaceFbxNormalized($"{MP}/Hand Lantern.fbx", gateGo.transform, "MineGateLanternProp", gatePos + new Vector3(-1.8f, 2.2f, 0f), 0f, 0.55f, null, false);
-            CreatePointLight(gateGo.transform, "GateBeacon", new Vector3(0f, 2.7f, 0f), new Color(1f, 0.45f, 0.25f), 7f, 12f);
+            if (origMine == null)
+            {
+                PlaceFbxNormalized($"{MP}/Mine Entrance Wooden Portal.fbx", gateGo.transform, "MineGatePortalMesh", gatePos, -45f, 3.8f);
+            }
+            PlaceFbxNormalized($"{MP}/Mine Warning Sign.fbx", gateGo.transform, "MineGateWarningSign", gatePos + new Vector3(2.4f, 0f, -1.4f), -35f, 1.6f, null, false);
+            PlaceFbxNormalized($"{MP}/Hand Lantern.fbx", gateGo.transform, "MineGateLanternProp", gatePos + new Vector3(-1.5f, 1.8f, 0f), 0f, 0.55f, null, false);
+            CreatePointLight(gateGo.transform, "GateBeacon", new Vector3(0f, 2.5f, 0f), new Color(1f, 0.45f, 0.25f), 7f, 12f);
 
             NarrativeTrigger tGate = gateGo.AddComponent<NarrativeTrigger>();
             tGate.beatId = "B7";
             tGate.mode = NarrativeTrigger.TriggerMode.Interact;
-            tGate.interactRadius = 5.5f;
+            tGate.interactRadius = 6.2f;
             tGate.promptLabel = "Ride to The Hollow Mine (Chapter II)";
             tGate.requiredFlags = new[] { "brassConfronted" };
             tGate.lockedDialogue = LoadSO<DialogueData>("Dialogues/DLG_L1_GateLocked");

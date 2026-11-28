@@ -24,69 +24,117 @@ namespace Wildlock.Story
         public float newMinZ;
         public float newMaxZ;
 
-        private bool _wasPromptOwner;
-        private float _cooldownUntil;
+        private static SaloonDoorTeleporter _activeDoor;
+        private static int _lastSelectionFrame = -1;
+        private static int _lastTeleportFrame = -1;
+        private static float _globalCooldownUntil;
+        private static bool _doorOwnsPrompt;
 
         private void LateUpdate()
         {
-            if (StoryInputGate.IsBlocked || Time.time < _cooldownUntil)
+            if (Time.frameCount == _lastSelectionFrame) return;
+            _lastSelectionFrame = Time.frameCount;
+
+            SelectAndProcessActiveDoor();
+        }
+
+        private static void SelectAndProcessActiveDoor()
+        {
+            _activeDoor = null;
+
+            if (StoryInputGate.IsBlocked ||
+                NarrativeTrigger.HasActivePrompt ||
+                Time.frameCount == _lastTeleportFrame ||
+                Time.unscaledTime < _globalCooldownUntil ||
+                WildlockPlayerController.Instance == null)
             {
-                ClearPromptIfOwned();
+                ReleasePromptIfOwned();
                 return;
             }
 
             WildlockPlayerController pc = WildlockPlayerController.Instance;
-            if (pc == null || destination == null) return;
+            Vector3 playerPos = pc.transform.position;
+            SaloonDoorTeleporter[] all = FindObjectsByType<SaloonDoorTeleporter>(FindObjectsSortMode.None);
+            float bestDist = float.MaxValue;
 
-            float dist;
-            if (useBoundsZone)
+            for (int i = 0; i < all.Length; i++)
             {
-                Bounds b = new Bounds(zoneCenter, zoneSize);
-                Vector3 flatPlayer = new Vector3(pc.transform.position.x, zoneCenter.y, pc.transform.position.z);
-                Vector3 closest = b.ClosestPoint(flatPlayer);
-                dist = Vector3.Distance(flatPlayer, closest);
-            }
-            else
-            {
-                dist = Vector3.Distance(pc.transform.position, transform.position);
+                SaloonDoorTeleporter door = all[i];
+                if (door == null || !door.isActiveAndEnabled || door.destination == null) continue;
+
+                float dist = door.MeasureDistance(playerPos);
+                if (dist <= door.interactRadius && dist < bestDist)
+                {
+                    bestDist = dist;
+                    _activeDoor = door;
+                }
             }
 
-            if (dist <= interactRadius && !NarrativeTrigger.HasActivePrompt)
+            if (_activeDoor != null)
             {
-                InteractionPromptView.ShowPrompt($"[E] {promptLabel}");
-                _wasPromptOwner = true;
+                _doorOwnsPrompt = true;
+                InteractionPromptView.ShowPrompt($"[E] {_activeDoor.promptLabel}");
 
 #if ENABLE_INPUT_SYSTEM
                 UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
                 if (kb != null && kb.eKey.wasPressedThisFrame)
                 {
-                    TeleportPlayer(pc);
+                    SaloonDoorTeleporter target = _activeDoor;
+                    _activeDoor = null;
+                    _lastTeleportFrame = Time.frameCount;
+                    _globalCooldownUntil = Time.unscaledTime + 0.75f;
+                    ReleasePromptIfOwned();
+                    target.TeleportPlayer(pc);
                 }
 #endif
             }
             else
             {
-                ClearPromptIfOwned();
+                ReleasePromptIfOwned();
             }
         }
 
-        private void OnDisable() => ClearPromptIfOwned();
-        private void OnDestroy() => ClearPromptIfOwned();
-
-        private void ClearPromptIfOwned()
+        private float MeasureDistance(Vector3 playerPos)
         {
-            if (_wasPromptOwner)
+            if (useBoundsZone)
             {
-                _wasPromptOwner = false;
+                Bounds b = new Bounds(zoneCenter, zoneSize);
+                Vector3 flatPlayer = new Vector3(playerPos.x, zoneCenter.y, playerPos.z);
+                Vector3 closest = b.ClosestPoint(flatPlayer);
+                return Vector3.Distance(flatPlayer, closest);
+            }
+            return Vector3.Distance(playerPos, transform.position);
+        }
+
+        private void OnDisable()
+        {
+            if (_activeDoor == this)
+            {
+                _activeDoor = null;
+                ReleasePromptIfOwned();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_activeDoor == this)
+            {
+                _activeDoor = null;
+                ReleasePromptIfOwned();
+            }
+        }
+
+        private static void ReleasePromptIfOwned()
+        {
+            if (_doorOwnsPrompt)
+            {
+                _doorOwnsPrompt = false;
                 InteractionPromptView.HidePrompt();
             }
         }
 
         private void TeleportPlayer(WildlockPlayerController pc)
         {
-            _cooldownUntil = Time.time + 0.65f;
-            ClearPromptIfOwned();
-
             if (doorSfxClip != null)
             {
                 AudioSource.PlayClipAtPoint(doorSfxClip, transform.position, 0.85f);

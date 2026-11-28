@@ -119,6 +119,7 @@ namespace Wildlock
         /// </summary>
         public void SnapCameraFollowTarget()
         {
+            _yaw = transform.eulerAngles.y;
             _smoothedCamPivotPos = transform.position + Vector3.up * 1.48f;
             _camPivotInitialized = true;
             Quaternion lookRot = Quaternion.Euler(_pitch, _yaw, 0f);

@@ -167,7 +167,7 @@ namespace Wildlock.Story
 
             yield return null;
             if (loadingScreen != null) loadingScreen.Hide();
-            StoryInputGate.ClearAll();
+            StoryInputGate.Pop(this);
             _isTransitioning = false;
         }
 

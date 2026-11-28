@@ -42,7 +42,10 @@ namespace Wildlock.Story
 
         private void Start()
         {
-            StoryInputGate.ClearAll();
+            if (LevelTransitionManager.Instance == null || !LevelTransitionManager.Instance.IsTransitioning)
+            {
+                StoryInputGate.ClearAll();
+            }
 
             if (WildlockGameManager.Instance != null)
             {
