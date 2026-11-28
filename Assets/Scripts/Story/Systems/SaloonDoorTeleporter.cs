@@ -43,6 +43,7 @@ namespace Wildlock.Story
             _activeDoor = null;
 
             if (StoryInputGate.IsBlocked ||
+                ScreenFader.IsFading ||
                 NarrativeTrigger.HasActivePrompt ||
                 Time.frameCount == _lastTeleportFrame ||
                 Time.unscaledTime < _globalCooldownUntil ||
@@ -144,19 +145,43 @@ namespace Wildlock.Story
                 WildlockAudioSynth.PlaySoundAt(transform.position, WildlockAudioSynth.SoundType.DoorSwing, 0.8f);
             }
 
-            if (overrideBounds)
-            {
-                pc.minBoundX = newMinX;
-                pc.maxBoundX = newMaxX;
-                pc.minBoundZ = newMinZ;
-                pc.maxBoundZ = newMaxZ;
-            }
+            StartCoroutine(AnimateNearbySaloonDoors());
 
-            CharacterController cc = pc.GetComponent<CharacterController>();
-            if (cc != null) cc.enabled = false;
-            pc.transform.SetPositionAndRotation(destination.position, destination.rotation);
-            if (cc != null) cc.enabled = true;
-            pc.SnapCameraFollowTarget();
+            ScreenFader.PlayQuickDip(0.12f, () =>
+            {
+                if (pc == null || destination == null) return;
+                if (overrideBounds)
+                {
+                    pc.minBoundX = newMinX;
+                    pc.maxBoundX = newMaxX;
+                    pc.minBoundZ = newMinZ;
+                    pc.maxBoundZ = newMaxZ;
+                }
+
+                CharacterController cc = pc.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                pc.transform.SetPositionAndRotation(destination.position, destination.rotation);
+                if (cc != null) cc.enabled = true;
+                pc.SnapCameraFollowTarget();
+            }, 0.20f);
+        }
+
+        private System.Collections.IEnumerator AnimateNearbySaloonDoors()
+        {
+            GameObject doorsGo = GameObject.Find("SaloonInteriorDoors");
+            if (doorsGo == null) yield break;
+
+            Quaternion baseRot = doorsGo.transform.localRotation;
+            float elapsed = 0f;
+            const float dur = 0.34f;
+            while (elapsed < dur && doorsGo != null)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float swing = Mathf.Sin((elapsed / dur) * Mathf.PI * 2f) * 38f * (1f - elapsed / dur);
+                doorsGo.transform.localRotation = baseRot * Quaternion.Euler(0f, swing, 0f);
+                yield return null;
+            }
+            if (doorsGo != null) doorsGo.transform.localRotation = baseRot;
         }
     }
 }

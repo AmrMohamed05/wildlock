@@ -22,6 +22,7 @@ namespace Wildlock
 
         public string npcDisplayName = "Outlaw Guard (Adam Pack)";
         public bool isEnemyOutlaw = true;
+        public bool isBossEncounter;
         public float maxHealth = 600f;
         public float currentHealth = 600f;
         public float moveSpeed = 3.2f;
@@ -35,6 +36,8 @@ namespace Wildlock
         private float _stateTimer;
         private float _attackCooldown;
         private TextMesh _overheadLabel;
+        private LineRenderer _shotTracer;
+        private bool _enragedPhaseActive;
 
         // Animator parameter hashes matching StarterAssetsThirdPerson.controller
         private int _animSpeedHash;
@@ -57,7 +60,22 @@ namespace Wildlock
             _animGroundedHash = Animator.StringToHash("Grounded");
 
             CreateOverheadStatusLabel();
+            CreateShotTracer();
             UpdateOverheadText();
+        }
+
+        private void CreateShotTracer()
+        {
+            GameObject tGo = new GameObject("NPC_ShotTracer");
+            tGo.transform.SetParent(transform, false);
+            _shotTracer = tGo.AddComponent<LineRenderer>();
+            _shotTracer.startWidth = 0.035f;
+            _shotTracer.endWidth = 0.012f;
+            _shotTracer.material = WildlockAudioSynth.GetUrpParticleMaterial();
+            Color col = isEnemyOutlaw ? new Color(1f, 0.38f, 0.18f, 0.9f) : new Color(0.35f, 0.90f, 1f, 0.9f);
+            _shotTracer.startColor = col;
+            _shotTracer.endColor = new Color(col.r, col.g, col.b, 0f);
+            _shotTracer.enabled = false;
         }
 
         private void CreateOverheadStatusLabel()
@@ -76,12 +94,24 @@ namespace Wildlock
 
         private void Update()
         {
-            if (_overheadLabel != null && Camera.main != null)
+            bool blocked = Wildlock.Story.StoryInputGate.IsBlocked;
+            if (_overheadLabel != null)
             {
-                _overheadLabel.transform.rotation = Quaternion.LookRotation(_overheadLabel.transform.position - Camera.main.transform.position);
+                Camera cam = Camera.main;
+                bool showLabel = !blocked && cam != null &&
+                                 currentState != NpcState.Eliminated &&
+                                 Vector3.SqrMagnitude(transform.position - cam.transform.position) <= 484f;
+                if (_overheadLabel.gameObject.activeSelf != showLabel)
+                {
+                    _overheadLabel.gameObject.SetActive(showLabel);
+                }
+                if (showLabel)
+                {
+                    _overheadLabel.transform.rotation = Quaternion.LookRotation(_overheadLabel.transform.position - cam.transform.position);
+                }
             }
 
-            if (currentState == NpcState.Eliminated)
+            if (blocked || currentState == NpcState.Eliminated)
             {
                 UpdateAnimatorSpeed(0f);
                 return;
@@ -216,11 +246,12 @@ namespace Wildlock
             _attackCooldown -= Time.deltaTime;
             if (_attackCooldown > 0f) return;
 
-            _attackCooldown = isEnemyOutlaw ? 2.1f : 1.6f;
+            _attackCooldown = isEnemyOutlaw ? (_enragedPhaseActive ? 1.35f : 2.1f) : 1.6f;
             Vector3 muzzle = transform.position + Vector3.up * 1.35f + transform.forward * 0.5f;
 
             WildlockAudioSynth.PlaySoundAt(muzzle, WildlockAudioSynth.SoundType.RevolverShot, 0.35f);
             WildlockAudioSynth.SpawnParticleBurst(muzzle, new Color(1f, 0.75f, 0.2f), Color.red, 8, 2.5f, 0.14f, 0.2f);
+            StartCoroutine(FlashShotTracer(muzzle, targetPoint));
 
             if (isEnemyOutlaw && WildlockGameManager.Instance != null)
             {
@@ -322,6 +353,15 @@ namespace Wildlock
                 currentState = NpcState.AlertChase;
             }
 
+            if (isBossEncounter && !_enragedPhaseActive && currentHealth > 0f && currentHealth <= maxHealth * 0.5f)
+            {
+                _enragedPhaseActive = true;
+                moveSpeed *= 1.22f;
+                WildlockAudioSynth.PlaySoundAt(transform.position, WildlockAudioSynth.SoundType.NpcAlert, 0.9f);
+                WildlockAudioSynth.SpawnParticleBurst(transform.position + Vector3.up * 1.1f, new Color(1f, 0.75f, 0.18f), Color.red, 26, 5f, 0.24f, 0.65f);
+                Wildlock.Story.BannerView.ShowToast($"{npcDisplayName} Enraged — Quick-draw flurry!");
+            }
+
             if (WildlockGameManager.Instance != null)
             {
                 WildlockGameManager.Instance.RecordNpcStateChange($"Hit {npcDisplayName} (-{damage:F0} HP | State: {currentState})");
@@ -357,11 +397,26 @@ namespace Wildlock
             yield return new WaitForSeconds(7.5f);
 
             // Respawn at original patrol start
+            if (_enragedPhaseActive)
+            {
+                moveSpeed /= 1.22f;
+                _enragedPhaseActive = false;
+            }
             transform.position = _spawnPosition;
             transform.rotation = _spawnRotation;
             currentHealth = maxHealth;
             currentState = isEnemyOutlaw ? NpcState.Patrol : NpcState.FollowPlayer;
             UpdateOverheadText();
+        }
+
+        private IEnumerator FlashShotTracer(Vector3 from, Vector3 to)
+        {
+            if (_shotTracer == null) yield break;
+            _shotTracer.SetPosition(0, from);
+            _shotTracer.SetPosition(1, to);
+            _shotTracer.enabled = true;
+            yield return new WaitForSeconds(0.055f);
+            if (_shotTracer != null) _shotTracer.enabled = false;
         }
 
         private void UpdateOverheadText()

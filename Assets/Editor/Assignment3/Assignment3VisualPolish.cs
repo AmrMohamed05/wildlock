@@ -235,6 +235,8 @@ namespace Wildlock.Editor
             }
 
             DisableNonDirectionalShadows();
+            FrontierAtmosphere menuAtmo = diorama.AddComponent<FrontierAtmosphere>();
+            menuAtmo.profile = FrontierAtmosphere.AtmosphereProfile.CrimsonSunsetEmbers;
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, menuPath);
@@ -276,6 +278,8 @@ namespace Wildlock.Editor
 
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
             DisableNonDirectionalShadows();
+            FrontierAtmosphere l1Atmo = envRoot.GetComponent<FrontierAtmosphere>() ?? envRoot.AddComponent<FrontierAtmosphere>();
+            l1Atmo.profile = FrontierAtmosphere.AtmosphereProfile.DesertDust;
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l1Path);
@@ -323,6 +327,11 @@ namespace Wildlock.Editor
 
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
             DisableNonDirectionalShadows();
+            if (storyRoot != null)
+            {
+                FrontierAtmosphere l2Atmo = storyRoot.GetComponent<FrontierAtmosphere>() ?? storyRoot.AddComponent<FrontierAtmosphere>();
+                l2Atmo.profile = FrontierAtmosphere.AtmosphereProfile.HollowMineSpores;
+            }
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l2Path);
@@ -380,6 +389,10 @@ namespace Wildlock.Editor
                 }
                 else if (agent.name.Contains("Lu"))
                 {
+                    agent.npcDisplayName = "Lu Vance (Syndicate Boss)";
+                    agent.isBossEncounter = true;
+                    agent.maxHealth = 850f;
+                    agent.currentHealth = 850f;
                     agent.transform.position = new Vector3(-131f, 0.1f, 2f);
                     agent.patrolWaypoints = new[]
                     {
@@ -422,6 +435,8 @@ namespace Wildlock.Editor
 
             UpgradeStoryAndOutlawNpcs(gunslingerCtrl);
             DisableNonDirectionalShadows();
+            FrontierAtmosphere l3Atmo = campRoot.GetComponent<FrontierAtmosphere>() ?? campRoot.AddComponent<FrontierAtmosphere>();
+            l3Atmo.profile = FrontierAtmosphere.AtmosphereProfile.CrimsonSunsetEmbers;
 
             EditorSceneManager.MarkSceneDirty(sc);
             EditorSceneManager.SaveScene(sc, l3Path);

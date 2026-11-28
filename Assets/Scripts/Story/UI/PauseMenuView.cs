@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
@@ -7,7 +8,7 @@ using UnityEngine.InputSystem;
 namespace Wildlock.Story
 {
     /// <summary>
-    /// In-game Pause menu toggled with [P] (Resume, Restart Level, Main Menu, Quit).
+    /// In-game Pause menu toggled with [P] (Resume, Audio Volume, Restart Level, Main Menu, Quit).
     /// </summary>
     public class PauseMenuView : MonoBehaviour
     {
@@ -16,6 +17,8 @@ namespace Wildlock.Story
         [Header("UI References")]
         public GameObject panelRoot;
         public Button resumeButton;
+        public Button audioVolumeButton;
+        public TMP_Text audioVolumeLabel;
         public Button restartLevelButton;
         public Button mainMenuButton;
         public Button quitButton;
@@ -26,6 +29,12 @@ namespace Wildlock.Story
             if (panelRoot != null) panelRoot.SetActive(false);
 
             Bind(resumeButton, Close);
+            Bind(audioVolumeButton, () =>
+            {
+                StoryAudioSettings.CyclePreset();
+                RefreshAudioLabel();
+                StoryUiSfx.PlayClick();
+            });
             Bind(restartLevelButton, () =>
             {
                 Close();
@@ -37,6 +46,15 @@ namespace Wildlock.Story
                 LevelTransitionManager.Instance?.LoadMainMenu();
             });
             Bind(quitButton, QuitGame);
+            RefreshAudioLabel();
+        }
+
+        private void RefreshAudioLabel()
+        {
+            if (audioVolumeLabel != null)
+            {
+                audioVolumeLabel.text = StoryAudioSettings.GetFormattedLabel();
+            }
         }
 
         private void Bind(Button b, UnityEngine.Events.UnityAction action)
@@ -72,6 +90,7 @@ namespace Wildlock.Story
         public void Open()
         {
             IsOpen = true;
+            RefreshAudioLabel();
             StoryInputGate.Push(this);
             Time.timeScale = 0f;
             StoryUiSfx.PlayOpen();

@@ -467,6 +467,22 @@ namespace Wildlock.Editor
             hud.controlsHintText = AddText("ShortcutHints", hudRt, "[I] Bag   [J] Journal   [P] Pause   [C] Cam", bodyFont, 13.5f, new Color(0.84f, 0.74f, 0.52f),
                 TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -120f), new Vector2(-28f, 24f));
 
+            // 1b. Frontier Compass & Center Reticle / Hitmarker
+            RectTransform compRt = CreateRect("CompassBar", root.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(460f, 32f));
+            AddPanelImage(compRt, panelDark, new Color(0.12f, 0.08f, 0.06f, 0.78f));
+            hud.compassRoot = compRt.gameObject;
+            hud.compassText = AddText("CompassText", compRt, "[ N ]", bodyFont, 15f, new Color(0.96f, 0.86f, 0.58f),
+                TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-16f, -4f));
+
+            hud.crosshairText = AddText("Crosshair", root.transform, "+", bodyFont, 24f, new Color(1f, 0.96f, 0.88f, 0.72f),
+                TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
+            hud.crosshairText.raycastTarget = false;
+
+            hud.hitmarkerText = AddText("Hitmarker", root.transform, "X", titleFont, 26f, new Color(1f, 0.35f, 0.25f, 1f),
+                TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
+            hud.hitmarkerText.raycastTarget = false;
+            hud.hitmarkerText.gameObject.SetActive(false);
+
             // 2. Objective View (Top-Right parchment tracker)
             RectTransform objRt = CreateRect("ObjectiveView", root.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-255f, -118f), new Vector2(470f, 200f));
             AddPanelImage(objRt, panelBrown, new Color(0.16f, 0.11f, 0.08f, 0.90f));
@@ -477,8 +493,8 @@ namespace Wildlock.Editor
             objView.objectivesBodyText = AddText("ObjBody", objRt, "", bodyFont, 17f, new Color(0.98f, 0.95f, 0.88f),
                 TextAlignmentOptions.TopLeft, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, -18f), new Vector2(-28f, -54f));
 
-            // 3. Banner View (Top-Center story toast)
-            RectTransform banWrap = CreateRect("BannerView", root.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(680f, 58f));
+            // 3. Banner View (Top-Center story toast below CompassBar)
+            RectTransform banWrap = CreateRect("BannerView", root.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(680f, 58f));
             RectTransform banPanel = StretchFill("BannerPanel", banWrap);
             AddPanelImage(banPanel, banner, new Color(0.24f, 0.14f, 0.08f, 0.94f));
             BannerView bv = banWrap.gameObject.AddComponent<BannerView>();
@@ -661,22 +677,26 @@ namespace Wildlock.Editor
 
             // 10. Pause Menu View [P]
             RectTransform pWrap = StretchFill("PauseMenuView", root.transform);
-            RectTransform pPanel = CreateRect("PausePanel", pWrap, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460f, 440f));
+            RectTransform pPanel = CreateRect("PausePanel", pWrap, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460f, 510f));
             AddPanelImage(pPanel, panelBorder, new Color(0.14f, 0.09f, 0.07f, 0.97f));
             AddText("PauseTitle", pPanel, "PAUSED", titleFont, 34f, new Color(0.96f, 0.78f, 0.34f),
-                TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(360f, 50f));
+                TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(360f, 50f));
             Button pResume = CreateStyledButton("ResumeBtn", pPanel, "Resume Ride", bodyFont, 20f, btnBrown, new Color(0.45f, 0.30f, 0.16f),
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -125f), new Vector2(320f, 54f), out _);
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(320f, 52f), out _);
+            Button pAudio = CreateStyledButton("AudioVolBtn", pPanel, "Audio Volume: 100%", bodyFont, 19f, btnBrown, new Color(0.38f, 0.28f, 0.18f),
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -184f), new Vector2(320f, 50f), out TMP_Text pAudioLbl);
             Button pRestart = CreateStyledButton("RestartBtn", pPanel, "Restart Chapter", bodyFont, 20f, btnBrown, new Color(0.45f, 0.30f, 0.16f),
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -195f), new Vector2(320f, 54f), out _);
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(320f, 52f), out _);
             Button pMenu = CreateStyledButton("MainMenuBtn", pPanel, "Main Menu", bodyFont, 20f, btnGrey, new Color(0.32f, 0.24f, 0.18f),
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -265f), new Vector2(320f, 54f), out _);
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -316f), new Vector2(320f, 52f), out _);
             Button pQuit = CreateStyledButton("QuitBtn", pPanel, "Quit Game", bodyFont, 20f, btnRed, new Color(0.58f, 0.20f, 0.16f),
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -335f), new Vector2(320f, 54f), out _);
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -384f), new Vector2(320f, 52f), out _);
 
             PauseMenuView pm = pWrap.gameObject.AddComponent<PauseMenuView>();
             pm.panelRoot = pPanel.gameObject;
             pm.resumeButton = pResume;
+            pm.audioVolumeButton = pAudio;
+            pm.audioVolumeLabel = pAudioLbl;
             pm.restartLevelButton = pRestart;
             pm.mainMenuButton = pMenu;
             pm.quitButton = pQuit;
@@ -739,6 +759,8 @@ namespace Wildlock.Editor
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -172f), new Vector2(400f, 54f), out _);
             Button btnQuit = CreateStyledButton("QuitBtn", bg, "Quit", titleFont, 22f, btnRed, new Color(0.58f, 0.20f, 0.16f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -245f), new Vector2(400f, 58f), out _);
+            Button btnMenuAudio = CreateStyledButton("MenuAudioVolBtn", bg, "Audio Volume: 100%", bodyFont, 17f, btnGrey, new Color(0.28f, 0.20f, 0.15f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-145f, -42f), new Vector2(240f, 44f), out TMP_Text menuAudioLbl);
 
             // Chapter Select Panel
             RectTransform lvlPanel = CreateRect("LevelSelectPanel", bg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(880f, 480f));
@@ -772,6 +794,8 @@ namespace Wildlock.Editor
             ctrl.continueButton = btnCont;
             ctrl.levelSelectToggleButton = btnLvl;
             ctrl.restartStoryButton = btnReset;
+            ctrl.audioVolumeButton = btnMenuAudio;
+            ctrl.audioVolumeLabel = menuAudioLbl;
             ctrl.quitButton = btnQuit;
             ctrl.levelSelectPanel = lvlPanel.gameObject;
             ctrl.closeLevelSelectButton = btnCloseLvl;

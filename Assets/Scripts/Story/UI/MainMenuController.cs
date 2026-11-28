@@ -25,6 +25,8 @@ namespace Wildlock.Story
         public Button continueButton;
         public Button levelSelectToggleButton;
         public Button restartStoryButton;
+        public Button audioVolumeButton;
+        public TMP_Text audioVolumeLabel;
         public Button quitButton;
 
         [Header("Panels & Status")]
@@ -61,8 +63,15 @@ namespace Wildlock.Story
                 if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
             });
             BindButton(restartStoryButton, OnRestartStory);
+            BindButton(audioVolumeButton, () =>
+            {
+                StoryAudioSettings.CyclePreset();
+                if (audioVolumeLabel != null) audioVolumeLabel.text = StoryAudioSettings.GetFormattedLabel();
+                StoryUiSfx.PlayClick();
+            });
             BindButton(quitButton, OnQuit);
 
+            if (audioVolumeLabel != null) audioVolumeLabel.text = StoryAudioSettings.GetFormattedLabel();
             RefreshUI();
         }
 

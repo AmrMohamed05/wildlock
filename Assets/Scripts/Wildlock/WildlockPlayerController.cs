@@ -566,12 +566,14 @@ namespace Wildlock
                     if (prop != null)
                     {
                         prop.TakeDamage(revolverDamage, hit.point);
+                        Wildlock.Story.HUDView.NotifyHit(false);
                     }
 
                     WildlockNpcAgent npc = hit.collider.GetComponentInParent<WildlockNpcAgent>();
                     if (npc != null && npc.isEnemyOutlaw)
                     {
                         npc.TakeDamage(revolverDamage, hit.point);
+                        Wildlock.Story.HUDView.NotifyHit(npc.currentHealth <= 0f);
                     }
 
                     WildlockEnvironmentSwitch envSwitch = hit.collider.GetComponentInParent<WildlockEnvironmentSwitch>();
@@ -610,6 +612,8 @@ namespace Wildlock
             if (_animator != null && _hasReloadParam) _animator.SetTrigger(_animReloadHash);
             _gunslingerRig?.NotifyReload(1.0f);
             WildlockAudioSynth.PlaySoundAt(transform.position, WildlockAudioSynth.SoundType.SwitchFlip, 0.55f);
+            Vector3 shellPos = weaponMuzzlePoint != null ? weaponMuzzlePoint.position - transform.forward * 0.18f : transform.position + Vector3.up * 1.3f;
+            WildlockAudioSynth.SpawnParticleBurst(shellPos, new Color(0.95f, 0.78f, 0.30f), new Color(0.75f, 0.55f, 0.20f), 6, 2.2f, 0.06f, 0.45f);
             yield return new WaitForSeconds(1.0f);
             currentAmmo = maxAmmo;
             isReloading = false;

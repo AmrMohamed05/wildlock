@@ -115,12 +115,18 @@ namespace Wildlock.Story
                 if (_skipRequested) break;
 
                 CutsceneShot shot = data.shots[i];
+                Vector3 shotBasePos = cutCam != null ? cutCam.transform.position : Vector3.zero;
+                Quaternion shotBaseRot = cutCam != null ? cutCam.transform.rotation : Quaternion.identity;
+                bool hasValidAnchor = false;
                 if (cutCam != null && anchorsRoot != null && !string.IsNullOrEmpty(shot.anchorName))
                 {
                     Transform anchor = anchorsRoot.Find(shot.anchorName);
                     if (anchor != null)
                     {
-                        cutCam.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+                        shotBasePos = anchor.position;
+                        shotBaseRot = anchor.rotation;
+                        cutCam.transform.SetPositionAndRotation(shotBasePos, shotBaseRot);
+                        hasValidAnchor = true;
                     }
                 }
 
@@ -136,9 +142,17 @@ namespace Wildlock.Story
                 while (elapsed < dur && !_skipRequested)
                 {
                     elapsed += Time.unscaledDeltaTime;
+                    float norm = Mathf.Clamp01(elapsed / dur);
+                    if (cutCam != null && hasValidAnchor)
+                    {
+                        float smooth = Mathf.SmoothStep(0f, 1f, norm);
+                        Vector3 drift = (shotBaseRot * Vector3.forward) * (smooth * 0.85f)
+                                      + (shotBaseRot * Vector3.right) * (Mathf.Sin(smooth * Mathf.PI) * 0.35f);
+                        cutCam.transform.SetPositionAndRotation(shotBasePos + drift, shotBaseRot);
+                    }
                     if (_view != null && data.isTextCrawl)
                     {
-                        _view.UpdateCrawlProgress(elapsed / dur);
+                        _view.UpdateCrawlProgress(norm);
                     }
                     yield return null;
                 }
