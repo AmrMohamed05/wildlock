@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07445bd526c43554b8c33e379c5c42d1, type: 3}
+  m_Name: LVL_3
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.LevelData
+  id: LVL_3
+  sceneName: Level3_RubyRidge
+  chapterTitle: "Chapter III \u2014 Showdown at Ruby Ridge"
+  chapterNumber: 3
+  unlockFlag: act2Complete
+  defaultRecap: The lift breaks above ground under a blood-red canyon sunset. At
+    the far ridge sits the open scar of the Mother Vein.
+  variants:
+  - requiredFlag: spareBrass
+    text: "RECAP \u2014 Brass kept his word and guided you through the lower lift.
+      Together you ascend into crimson twilight to face Lu Vance at the Mother Vein."
+  - requiredFlag: turnedInBrass
+    text: "RECAP \u2014 Fighting past flooded timbers and rigging a scavenged detonator,
+      you forced the shaft lift upward\u2014only to learn Brass slipped his town
+      cell before you left."

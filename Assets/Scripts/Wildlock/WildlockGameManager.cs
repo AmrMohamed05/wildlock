@@ -33,6 +33,7 @@ namespace Wildlock
         public float remainingCountdownSeconds = 30.0f;
         public bool matchWon;
         public bool showChecklistOverlay = true;
+        public bool legacyHudEnabled = true;
 
         // Assignment 2 Part 3 Verification Flags (5 Player Actions)
         public bool Action1_ObjectInteraction { get; private set; }
@@ -71,7 +72,7 @@ namespace Wildlock
         private void Update()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+            if (legacyHudEnabled && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
             {
                 showChecklistOverlay = !showChecklistOverlay;
             }
@@ -298,6 +299,7 @@ namespace Wildlock
 
         private void OnGUI()
         {
+            if (!legacyHudEnabled) return;
             EnsureTexture();
 
             Matrix4x4 prevMatrix = GUI.matrix;

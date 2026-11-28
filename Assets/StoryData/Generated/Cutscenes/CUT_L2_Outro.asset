@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d59c4d509c50cc47af15a1072626c02, type: 3}
+  m_Name: CUT_L2_Outro
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.CutsceneData
+  id: CUT_L2_Outro
+  shots:
+  - anchorName: L2_OutroLift
+    speaker: {fileID: 11400000, guid: 02a5a4be8135a6d47ab59c2c29f1a9c8, type: 2}
+    subtitle: "Chains are catching\u2014this old foreman's lift climbs straight up
+      to Ruby Ridge."
+    duration: 3.4
+  letterbox: 1
+  isTextCrawl: 0
+  flagOnFinish: act2Complete

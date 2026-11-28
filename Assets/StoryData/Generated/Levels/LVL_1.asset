@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07445bd526c43554b8c33e379c5c42d1, type: 3}
+  m_Name: LVL_1
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.LevelData
+  id: LVL_1
+  sceneName: Level1_SilverHorseshoe
+  chapterTitle: "Chapter I \u2014 Dust at the Silver Horseshoe"
+  chapterNumber: 1
+  unlockFlag: 
+  defaultRecap: Seven years after hanging up your Ranger badge, a distress telegraph
+    draws you back to Wildlock. Something bad has taken root around the old ruby
+    mine.
+  variants: []

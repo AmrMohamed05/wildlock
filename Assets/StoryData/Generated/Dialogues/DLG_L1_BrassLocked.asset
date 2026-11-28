@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9764c27a83f4fbe43a8181cefdfbfbe4, type: 3}
+  m_Name: DLG_L1_BrassLocked
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.DialogueData
+  id: DLG_L1_BrassLocked
+  lines:
+  - speaker: {fileID: 11400000, guid: c89b8575b22713641a81ebd12e6b0818, type: 2}
+    text: Back off, drifter! If you ain't got five town rubies or iron talkin' behind
+      you, I've got nothin' to say to Silas's errand boy.
+  choices: []
+  flagToSetWhenFinished: 
+  nextDialogue: {fileID: 0}

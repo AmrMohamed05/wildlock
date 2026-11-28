@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9764c27a83f4fbe43a8181cefdfbfbe4, type: 3}
+  m_Name: DLG_L1_ConfrontBrass
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.DialogueData
+  id: DLG_L1_ConfrontBrass
+  lines:
+  - speaker: {fileID: 11400000, guid: c89b8575b22713641a81ebd12e6b0818, type: 2}
+    text: "Easy\u2014easy with that six-shooter! My rifle's in the dirt. You tore
+      through half Lu's pickets out there."
+  - speaker: {fileID: 11400000, guid: 02a5a4be8135a6d47ab59c2c29f1a9c8, type: 2}
+    text: Where's Lu Vance, Harlan? You took town wages under old Vance once before
+      you put on that green armor.
+  - speaker: {fileID: 11400000, guid: c89b8575b22713641a81ebd12e6b0818, type: 2}
+    text: "Deep below\u2014blasting straight toward the Mother Vein! She's lost her
+      mind since the collapse, Cole. Give me breathing room or haul me to the marshal\u2014just
+      tell me what you're doing with me."
+  choices:
+  - text: "Spare him \u2014 tell him to meet you down in the Hollow Mine"
+    flagToSet: spareBrass
+    next: {fileID: 11400000, guid: af6dee5518ee96a4a99e731da299111d, type: 2}
+  - text: Turn him in to the Silver Horseshoe deputies
+    flagToSet: turnedInBrass
+    next: {fileID: 11400000, guid: 9e73e5a65a25fd74ebb76455db5c3b29, type: 2}
+  flagToSetWhenFinished: brassConfronted
+  nextDialogue: {fileID: 0}

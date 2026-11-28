@@ -42,6 +42,8 @@ namespace Wildlock
         public bool isPlayerInDarkZone;
         public string currentDarkZoneName = "";
         public bool isShowdownAlarmActive;
+        [Tooltip("When true, Update() stops overriding ambient/fog/sun lighting (used by dark interior levels such as Level 2).")]
+        public bool lockEnvironmentLighting;
 
         // Verification flags for Assignment 2 HUD checklist
         public bool ObservedDayNightShift { get; private set; }
@@ -77,9 +79,12 @@ namespace Wildlock
 
         private void Update()
         {
-            HandleLightingInput();
+            if (!Wildlock.Story.StoryInputGate.IsBlocked)
+            {
+                HandleLightingInput();
+            }
 
-            if (autoCycleTime)
+            if (autoCycleTime && !lockEnvironmentLighting)
             {
                 timeOfDay = Mathf.Repeat(timeOfDay + (Time.deltaTime / Mathf.Max(10f, fullDayCycleDurationSeconds)), 1f);
                 if (Mathf.Abs(timeOfDay - _initialTimeOfDay) > 0.12f)
@@ -88,7 +93,10 @@ namespace Wildlock
                 }
             }
 
-            UpdateDayNightLighting();
+            if (!lockEnvironmentLighting)
+            {
+                UpdateDayNightLighting();
+            }
             UpdateFlickerAndEventLights();
         }
 

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b11c7108d62c8343b8d08cd040234d3, type: 3}
+  m_Name: JRN_ForemanLetter
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.JournalEntryData
+  id: JRN_ForemanLetter
+  title: Blood on the Claim Paper
+  category: 2
+  body: "The envelope dropped beside the blasted town cart proves Lu did not arrive
+    as a stranger. She grew up beside these shafts, and her anger at Wildlock is
+    personal\u2014tied directly to her father's last shift."
+  unlockFlag: foundForemanLetter

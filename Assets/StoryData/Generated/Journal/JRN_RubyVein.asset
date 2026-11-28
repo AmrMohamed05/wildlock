@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b11c7108d62c8343b8d08cd040234d3, type: 3}
+  m_Name: JRN_RubyVein
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.JournalEntryData
+  id: JRN_RubyVein
+  title: The Mother Vein of Wildlock
+  category: 1
+  body: "Wildlock's canyon rubies hold an eerie phosphorescent heat\u2014burning
+    bright enough to guide lanterns and valuable enough to buy a territorial charter.
+    Whoever controls the deeper Mother Vein dictates law across fifty miles of red
+    rock."
+  unlockFlag: metSilas

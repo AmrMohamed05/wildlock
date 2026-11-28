@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c7813c1880d284d9dd2bce86109d54, type: 3}
+  m_Name: StoryDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.StoryDatabase
+  allFlags:
+  - introSeen
+  - metSilas
+  - foundWantedPoster
+  - foundForemanLetter
+  - gemsRecovered
+  - brassConfronted
+  - spareBrass
+  - turnedInBrass
+  - act1Complete
+  - caveInSeen
+  - foundForemanJournal
+  - hasDynamite
+  - rubbleCleared
+  - brassShortcutOpened
+  - hasDetonator
+  - act2Complete
+  - arrivedRidge
+  - foundLuLedger
+  - metLu
+  - gemsHeld
+  - endingSeen
+  - act3Complete
+  speakers:
+  - {fileID: 11400000, guid: 02a5a4be8135a6d47ab59c2c29f1a9c8, type: 2}
+  - {fileID: 11400000, guid: cfddf1a49fc3d7b418f3450a9b6f21f1, type: 2}
+  - {fileID: 11400000, guid: c89b8575b22713641a81ebd12e6b0818, type: 2}
+  - {fileID: 11400000, guid: 372f70636493ad14a9ad25c3b6a4a1df, type: 2}
+  dialogues:
+  - {fileID: 11400000, guid: 31c8d3729b319834f98f651d654c9cb0, type: 2}
+  - {fileID: 11400000, guid: b92f5d2ec238faa4aaad7931ac2e698c, type: 2}
+  - {fileID: 11400000, guid: f92de456d57b8aa41877d3ce7b83a05f, type: 2}
+  - {fileID: 11400000, guid: af6dee5518ee96a4a99e731da299111d, type: 2}
+  - {fileID: 11400000, guid: 9e73e5a65a25fd74ebb76455db5c3b29, type: 2}
+  - {fileID: 11400000, guid: 18995366b6377b94888a91428c79ad62, type: 2}
+  - {fileID: 11400000, guid: ba6e09b44347bf142a258d8855093469, type: 2}
+  - {fileID: 11400000, guid: df18a085dc474e94cac6b83becbb1717, type: 2}
+  - {fileID: 11400000, guid: 5b24575d3dda22e40bf25f4f35cd767a, type: 2}
+  - {fileID: 11400000, guid: eb6e57f3fbdaea4499bf29797d77041d, type: 2}
+  - {fileID: 11400000, guid: 3aaac648e49820b48b02160a1218e857, type: 2}
+  - {fileID: 11400000, guid: 715a2af6581f6ac49a8a9d52edd513f1, type: 2}
+  objectives:
+  - {fileID: 11400000, guid: c5fddf6aa3b473843baf26c4d48916e4, type: 2}
+  - {fileID: 11400000, guid: caffe0a2f5659084e868aab6b08097ed, type: 2}
+  - {fileID: 11400000, guid: 2c82262962ef4c541a39da383b838754, type: 2}
+  - {fileID: 11400000, guid: b183300fff6bf1b4cbf250cdd148ed68, type: 2}
+  - {fileID: 11400000, guid: c4c89c9232b0cb942bf47962ca6476c5, type: 2}
+  - {fileID: 11400000, guid: 0a6f509289b6512449fc92457e55af98, type: 2}
+  - {fileID: 11400000, guid: 93c5febe49e030e4fa7c920ba13ccffb, type: 2}
+  - {fileID: 11400000, guid: 560f7b30ebc79f342961861a523c38d1, type: 2}
+  - {fileID: 11400000, guid: 2cb73ad39b9e30842bc3673c2bc066ff, type: 2}
+  - {fileID: 11400000, guid: ae280d50e06b1514c903e2d9635aedf5, type: 2}
+  - {fileID: 11400000, guid: 215387e938d75104fb94ad3cc8246722, type: 2}
+  - {fileID: 11400000, guid: 4654d102431d40847a7bc0f2ff0c055b, type: 2}
+  - {fileID: 11400000, guid: 270c120e231dfd74a92009d9bb6e3495, type: 2}
+  - {fileID: 11400000, guid: a7c45df1129027e4a9bd1033134fa4c9, type: 2}
+  - {fileID: 11400000, guid: 0ae7b83002ead51489c7a6426f49f369, type: 2}
+  - {fileID: 11400000, guid: 4455e42a0bb145844bf5ae183eaa5334, type: 2}
+  items:
+  - {fileID: 11400000, guid: 4fe0d44c741c1b743a47ab1aad9ba80c, type: 2}
+  - {fileID: 11400000, guid: 31e0b407ad952384e82c505fa494ed21, type: 2}
+  - {fileID: 11400000, guid: 01d3266d2eaec4848ae88912e84e1736, type: 2}
+  - {fileID: 11400000, guid: 627d31c644c42e247bacecc6d363845e, type: 2}
+  journalEntries:
+  - {fileID: 11400000, guid: 13ebce0c5c39b9a439711dcd0280f4e3, type: 2}
+  - {fileID: 11400000, guid: 27e62be3ddce5464594a99ca145c94f0, type: 2}
+  - {fileID: 11400000, guid: 8cd6b89cfbaec6f4aaf6fdbab1b56d50, type: 2}
+  - {fileID: 11400000, guid: 4999daa51041e484d985badf453b0baf, type: 2}
+  - {fileID: 11400000, guid: f6c2ab9d2d8815d4abe679a89b2eb9d1, type: 2}
+  - {fileID: 11400000, guid: f3dac8f36f636c74d83b1aa5d8bdb2e0, type: 2}
+  - {fileID: 11400000, guid: e22f97dad3d306b4983a326d59e127d0, type: 2}
+  - {fileID: 11400000, guid: 0d3b5ddbceee887429dea5c47a1c1bf1, type: 2}
+  cutscenes:
+  - {fileID: 11400000, guid: 9aee780cafbcd374781f742579f29767, type: 2}
+  - {fileID: 11400000, guid: 99bef774c67f86e498d4aa6e26fc8594, type: 2}
+  - {fileID: 11400000, guid: 4a410e85080558a4ebde0be0f9f61dd1, type: 2}
+  - {fileID: 11400000, guid: e36e19459971ecd44957a7296895d590, type: 2}
+  - {fileID: 11400000, guid: 2efda07acfb27b2498f1869e640898f8, type: 2}
+  - {fileID: 11400000, guid: 6da5ddf23e54e8946a0ca629c9df487a, type: 2}
+  levels:
+  - {fileID: 11400000, guid: 7921d0d89e9855443b7abe59835718d1, type: 2}
+  - {fileID: 11400000, guid: f84a3599cc0124048b2f70f216d0c9b3, type: 2}
+  - {fileID: 11400000, guid: d6b9678719b602c478122015de02ebb5, type: 2}
+  - {fileID: 11400000, guid: c5839bb8aada347408170ee5bb0bfd43, type: 2}

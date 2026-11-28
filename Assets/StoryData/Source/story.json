@@ -1,0 +1,604 @@
+{
+  "allFlags": [
+    "introSeen",
+    "metSilas",
+    "foundWantedPoster",
+    "foundForemanLetter",
+    "gemsRecovered",
+    "brassConfronted",
+    "spareBrass",
+    "turnedInBrass",
+    "act1Complete",
+    "caveInSeen",
+    "foundForemanJournal",
+    "hasDynamite",
+    "rubbleCleared",
+    "brassShortcutOpened",
+    "hasDetonator",
+    "act2Complete",
+    "arrivedRidge",
+    "foundLuLedger",
+    "metLu",
+    "gemsHeld",
+    "endingSeen",
+    "act3Complete"
+  ],
+  "speakers": [
+    {
+      "id": "Adam",
+      "displayName": "Adam \"Drifter\" Cole",
+      "portraitFile": "Assets/Art/Portraits/Portrait_Adam.png",
+      "r": 0.96, "g": 0.80, "b": 0.38
+    },
+    {
+      "id": "Silas",
+      "displayName": "Silas Hollis",
+      "portraitFile": "Assets/Art/Portraits/Portrait_Silas.png",
+      "r": 0.88, "g": 0.66, "b": 0.34
+    },
+    {
+      "id": "Brass",
+      "displayName": "\"Brass\" Harlan",
+      "portraitFile": "Assets/Art/Portraits/Portrait_Brass.png",
+      "r": 0.56, "g": 0.82, "b": 0.96
+    },
+    {
+      "id": "Lu",
+      "displayName": "Lu Vance",
+      "portraitFile": "Assets/Art/Portraits/Portrait_Lu.png",
+      "r": 0.96, "g": 0.36, "b": 0.36
+    }
+  ],
+  "levels": [
+    {
+      "id": "LVL_MainMenu",
+      "sceneName": "MainMenu",
+      "chapterTitle": "Wildlock: The Ruby Vein",
+      "chapterNumber": 0,
+      "unlockFlag": "",
+      "defaultRecap": "Returning to the Silver Horseshoe frontier dispatch...",
+      "variants": [
+        {
+          "requiredFlag": "endingSeen",
+          "text": "EPILOGUE — The Mother Vein lies sealed beneath Ruby Ridge, yet Lu Vance slipped into the canyon dust clutching the bleeding heart-stone. Wildlock breathes tonight, but the frontier score remains unsettled."
+        }
+      ]
+    },
+    {
+      "id": "LVL_1",
+      "sceneName": "Level1_SilverHorseshoe",
+      "chapterTitle": "Chapter I — Dust at the Silver Horseshoe",
+      "chapterNumber": 1,
+      "unlockFlag": "",
+      "defaultRecap": "Seven years after hanging up your Ranger badge, a distress telegraph draws you back to Wildlock. Something bad has taken root around the old ruby mine.",
+      "variants": []
+    },
+    {
+      "id": "LVL_2",
+      "sceneName": "Level2_HollowMine",
+      "chapterTitle": "Chapter II — The Hollow Mine",
+      "chapterNumber": 2,
+      "unlockFlag": "act1Complete",
+      "defaultRecap": "With Silver Horseshoe behind you, the trail plunges beneath the red-rock canyon into Lu Vance's hollowed-out shafts.",
+      "variants": [
+        {
+          "requiredFlag": "spareBrass",
+          "text": "RECAP — You recovered the stolen town rubies and showed mercy to Brass Harlan. Grateful and shaken, Brass promised to meet you below and unbolt the old foreman's lift shortcut."
+        },
+        {
+          "requiredFlag": "turnedInBrass",
+          "text": "RECAP — You recovered the stolen rubies and handed Brass Harlan to the deputized townsfolk. Without an inside guide, you must blast through the flooded lower shafts alone."
+        }
+      ]
+    },
+    {
+      "id": "LVL_3",
+      "sceneName": "Level3_RubyRidge",
+      "chapterTitle": "Chapter III — Showdown at Ruby Ridge",
+      "chapterNumber": 3,
+      "unlockFlag": "act2Complete",
+      "defaultRecap": "The lift breaks above ground under a blood-red canyon sunset. At the far ridge sits the open scar of the Mother Vein.",
+      "variants": [
+        {
+          "requiredFlag": "spareBrass",
+          "text": "RECAP — Brass kept his word and guided you through the lower lift. Together you ascend into crimson twilight to face Lu Vance at the Mother Vein."
+        },
+        {
+          "requiredFlag": "turnedInBrass",
+          "text": "RECAP — Fighting past flooded timbers and rigging a scavenged detonator, you forced the shaft lift upward—only to learn Brass slipped his town cell before you left."
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "ITEM_ForemanLetter",
+      "displayName": "Foreman Vance's Unsent Letter",
+      "loreDescription": "Smudged with black powder and dried blood, dated six months before Lu Vance seized the town. Old Foreman Vance warns Lu never to blast past the sandstone fault—'No ruby on earth is worth burying the men who built this town.'",
+      "flagOnPickup": "foundForemanLetter"
+    },
+    {
+      "id": "ITEM_ForemanJournal",
+      "displayName": "Hollow Mine Shift Ledger",
+      "loreDescription": "A cracked leather mining log recovered from the timber gallery. The final entry records double powder charges ordered by Lu Vance against her father's safety seals—the night the roof collapsed and claimed old Vance's life.",
+      "flagOnPickup": "foundForemanJournal"
+    },
+    {
+      "id": "ITEM_Dynamite",
+      "displayName": "Miner's Blasting Bundle",
+      "loreDescription": "Three waxed nitro sticks bound with copper wire. Stable enough for a steady hand, strong enough to clear a rockslide in the lower shaft.",
+      "flagOnPickup": "hasDynamite"
+    },
+    {
+      "id": "ITEM_Detonator",
+      "displayName": "Brass Detonator & Jailhouse Note",
+      "loreDescription": "A corroded plunger detonator left in the flooded gallery—alongside an empty handcuff link. Brass didn't stay in the Silver Horseshoe jail; he cut loose and fled ahead into the ridge.",
+      "flagOnPickup": "hasDetonator"
+    }
+  ],
+  "journalEntries": [
+    {
+      "id": "JRN_Silas",
+      "title": "Silas Hollis — Keeper of the Saloon",
+      "category": "Character",
+      "body": "Silas ran the Silver Horseshoe when Wildlock was a sleepy copper-and-ruby stopover. Took buckshot in the knee trying to bar Lu's gang from stripping the town vault. Too battered to stand a firefight now, he holds the street together from behind the oak bar.",
+      "unlockFlag": "metSilas"
+    },
+    {
+      "id": "JRN_RubyVein",
+      "title": "The Mother Vein of Wildlock",
+      "category": "Lore",
+      "body": "Wildlock's canyon rubies hold an eerie phosphorescent heat—burning bright enough to guide lanterns and valuable enough to buy a territorial charter. Whoever controls the deeper Mother Vein dictates law across fifty miles of red rock.",
+      "unlockFlag": "metSilas"
+    },
+    {
+      "id": "JRN_LuWanted",
+      "title": "Bounty Notice: Lu Vance",
+      "category": "Document",
+      "body": "TERRITORIAL MARSHAL BULLETIN — REWARD $2,500 DEAD OR ALIVE. Lu Vance, former surveyor's apprentice. Armed with a scoped long-rifle. Wanted for armed extortion, dynamite sabotage, and unlawful seizure of the Wildlock Claim.",
+      "unlockFlag": "foundWantedPoster"
+    },
+    {
+      "id": "JRN_ForemanLetter",
+      "title": "Blood on the Claim Paper",
+      "category": "Document",
+      "body": "The envelope dropped beside the blasted town cart proves Lu did not arrive as a stranger. She grew up beside these shafts, and her anger at Wildlock is personal—tied directly to her father's last shift.",
+      "unlockFlag": "foundForemanLetter"
+    },
+    {
+      "id": "JRN_ForemanJournal",
+      "title": "Truth of the Collapse",
+      "category": "Document",
+      "body": "Foreman Vance did not die from town neglect as Lu claimed. Lu forced the greedy dig deeper into the fault line; when the ceiling gave way, the townsfolk refused to sacrifice a second rescue crew in hopeless rock. Lu blamed Wildlock instead of her own pride.",
+      "unlockFlag": "foundForemanJournal"
+    },
+    {
+      "id": "JRN_EmptyCell",
+      "title": "Escaped Prisoner",
+      "category": "Clue",
+      "body": "Scratches around the flooded gallery match Brass Harlan's heavy boots. After being handed to the town deputies, he broke the rusting lock before dusk and slipped underground toward Ruby Ridge.",
+      "unlockFlag": "hasDetonator"
+    },
+    {
+      "id": "JRN_LuLedger",
+      "title": "Lu Vance's Territorial Contract",
+      "category": "Document",
+      "body": "Signed but undated papers transferring all Wildlock water and mineral rights to a rail syndicate once fifty crates of refined rubies are delivered. Lu plans to bleed the vein dry and burn the town lease.",
+      "unlockFlag": "foundLuLedger"
+    },
+    {
+      "id": "JRN_MotherVein",
+      "title": "Aftermath at Ruby Ridge",
+      "category": "Lore",
+      "body": "The blast charges sealed the Mother Vein beneath forty tons of canyon granite—stopping the syndicate sale cold. Yet Lu Vance escaped into the eastern dunes with one glowing heart-stone in her coat.",
+      "unlockFlag": "endingSeen"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "OBJ_L1_1_FindSilas",
+      "levelId": "LVL_1",
+      "text": "Enter the Silver Horseshoe Saloon and speak with Silas Hollis",
+      "order": 1,
+      "requiredFlags": ["introSeen"],
+      "requiredAnyFlags": [],
+      "completeFlag": "metSilas",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L1_2_RecoverGems",
+      "levelId": "LVL_1",
+      "text": "Recover stolen rubies from Lu's gang & crates ({gems}/5)",
+      "order": 2,
+      "requiredFlags": ["metSilas"],
+      "requiredAnyFlags": [],
+      "completeFlag": "gemsRecovered",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L1_Opt_Poster",
+      "levelId": "LVL_1",
+      "text": "Read the bounty notice on the town square signboard",
+      "order": 3,
+      "requiredFlags": ["metSilas"],
+      "requiredAnyFlags": [],
+      "completeFlag": "foundWantedPoster",
+      "optional": true
+    },
+    {
+      "id": "OBJ_L1_Opt_Letter",
+      "levelId": "LVL_1",
+      "text": "Inspect the blasted wagon near the central mine cart",
+      "order": 4,
+      "requiredFlags": ["metSilas"],
+      "requiredAnyFlags": [],
+      "completeFlag": "foundForemanLetter",
+      "optional": true
+    },
+    {
+      "id": "OBJ_L1_3_ConfrontBrass",
+      "levelId": "LVL_1",
+      "text": "Corner Brass Harlan behind the stables east of the General Store",
+      "order": 5,
+      "requiredFlags": ["gemsRecovered"],
+      "requiredAnyFlags": [],
+      "completeFlag": "brassConfronted",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L1_4_MineRoadGate",
+      "levelId": "LVL_1",
+      "text": "Ride out through the Mine Road Gate to the Hollow Mine",
+      "order": 6,
+      "requiredFlags": ["brassConfronted"],
+      "requiredAnyFlags": [],
+      "completeFlag": "act1Complete",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L2_1_ExploreShaft",
+      "levelId": "LVL_2",
+      "text": "Toggle your lantern [F] and search the Hollow Mine for blasting powder",
+      "order": 1,
+      "requiredFlags": ["caveInSeen"],
+      "requiredAnyFlags": [],
+      "completeFlag": "hasDynamite",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L2_Opt_Journal",
+      "levelId": "LVL_2",
+      "text": "Recover Foreman Vance's shift ledger along the mine drift",
+      "order": 2,
+      "requiredFlags": ["caveInSeen"],
+      "requiredAnyFlags": [],
+      "completeFlag": "foundForemanJournal",
+      "optional": true
+    },
+    {
+      "id": "OBJ_L2_2_BlastRubble",
+      "levelId": "LVL_2",
+      "text": "Plant dynamite at the collapsed rockslide blocking the lower shaft",
+      "order": 3,
+      "requiredFlags": ["hasDynamite"],
+      "requiredAnyFlags": [],
+      "completeFlag": "rubbleCleared",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L2_3a_BrassShortcut",
+      "levelId": "LVL_2",
+      "text": "Meet Brass Harlan in the right drift to unlock the lift shortcut",
+      "order": 4,
+      "requiredFlags": ["rubbleCleared", "spareBrass"],
+      "requiredAnyFlags": [],
+      "completeFlag": "brassShortcutOpened",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L2_3b_Detonator",
+      "levelId": "LVL_2",
+      "text": "Retrieve the emergency detonator in the flooded left gallery",
+      "order": 4,
+      "requiredFlags": ["rubbleCleared", "turnedInBrass"],
+      "requiredAnyFlags": [],
+      "completeFlag": "hasDetonator",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L2_4_TakeLift",
+      "levelId": "LVL_2",
+      "text": "Activate the shaft lift cage to ascend to Ruby Ridge",
+      "order": 5,
+      "requiredFlags": ["rubbleCleared"],
+      "requiredAnyFlags": ["brassShortcutOpened", "hasDetonator"],
+      "completeFlag": "act2Complete",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L3_1_ConfrontLu",
+      "levelId": "LVL_3",
+      "text": "Approach Lu Vance at the Mother Vein camp",
+      "order": 1,
+      "requiredFlags": ["arrivedRidge"],
+      "requiredAnyFlags": [],
+      "completeFlag": "metLu",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L3_Opt_Ledger",
+      "levelId": "LVL_3",
+      "text": "Inspect Lu Vance's syndicate contract near the camp tent",
+      "order": 2,
+      "requiredFlags": ["arrivedRidge"],
+      "requiredAnyFlags": [],
+      "completeFlag": "foundLuLedger",
+      "optional": true
+    },
+    {
+      "id": "OBJ_L3_2_GemGrabHold",
+      "levelId": "LVL_3",
+      "text": "Seize 10 rubies at the mine cart ({gems}/10) and hold for 30 seconds",
+      "order": 3,
+      "requiredFlags": ["metLu"],
+      "requiredAnyFlags": [],
+      "completeFlag": "gemsHeld",
+      "optional": false
+    },
+    {
+      "id": "OBJ_L3_3_SealVein",
+      "levelId": "LVL_3",
+      "text": "Ignite the charges on the Mother Vein cart to seal the mine",
+      "order": 4,
+      "requiredFlags": ["gemsHeld"],
+      "requiredAnyFlags": [],
+      "completeFlag": "endingSeen",
+      "optional": false
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "DLG_L1_MeetSilas",
+      "flagToSetWhenFinished": "metSilas",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Silas", "text": "Thought I recognized those boots before you even cleared the batwing doors, Cole. Pull up a stool—mine ain't holding me upright these days." },
+        { "speakerId": "Adam", "text": "Your wire said riders hit the town vault. I didn't expect Main Street stripped down to splintered crates and red dust." },
+        { "speakerId": "Silas", "text": "Lu Vance. Old Foreman Vance's girl came back from the capital with gunmen and a chip on her shoulder big enough to choke the canyon." },
+        { "speakerId": "Silas", "text": "They took half our glowing rubies straight out of the square. Without those stones, Wildlock can't pay the water lease come Monday." },
+        { "speakerId": "Adam", "text": "Five rubies puts us back in business, Silas. Keep the doors barred—I'll clear her scouts off Main Street and hunt down whoever is calling shots on the surface." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L1_BrassLocked",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Brass", "text": "Back off, drifter! If you ain't got five town rubies or iron talkin' behind you, I've got nothin' to say to Silas's errand boy." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L1_ConfrontBrass",
+      "flagToSetWhenFinished": "brassConfronted",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Brass", "text": "Easy—easy with that six-shooter! My rifle's in the dirt. You tore through half Lu's pickets out there." },
+        { "speakerId": "Adam", "text": "Where's Lu Vance, Harlan? You took town wages under old Vance once before you put on that green armor." },
+        { "speakerId": "Brass", "text": "Deep below—blasting straight toward the Mother Vein! She's lost her mind since the collapse, Cole. Give me breathing room or haul me to the marshal—just tell me what you're doing with me." }
+      ],
+      "choices": [
+        {
+          "text": "Spare him — tell him to meet you down in the Hollow Mine",
+          "flagToSet": "spareBrass",
+          "nextId": "DLG_L1_ConfrontBrass_Spare"
+        },
+        {
+          "text": "Turn him in to the Silver Horseshoe deputies",
+          "flagToSet": "turnedInBrass",
+          "nextId": "DLG_L1_ConfrontBrass_TurnIn"
+        }
+      ]
+    },
+    {
+      "id": "DLG_L1_ConfrontBrass_Spare",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Adam", "text": "Walk, Harlan. Slip down the lower drift ahead of me and throw the bolt on the foreman's lift. Cross me once, and there won't be a second talk." },
+        { "speakerId": "Brass", "text": "You got my word, Cole. I'll meet you past the rockslide and open the shortcut." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L1_ConfrontBrass_TurnIn",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Adam", "text": "Hands behind your head. Townsfolk owe you a cell behind the saloon until a circuit judge rides through." },
+        { "speakerId": "Brass", "text": "You're making a mistake leaving me locked up while Lu holds the vein, Ranger. That iron door won't hold forever." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L1_GateLocked",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Adam", "text": "Can't ride down into the shafts blind. I need to deal with Silas and recover the stolen rubies before facing Harlan and the gate." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L2_RubbleLocked",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Adam", "text": "Tons of sandstone blocking the lower tunnel. I'll need a bundle of miner's dynamite before I can clear a path through." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L2_BrassShortcut",
+      "flagToSetWhenFinished": "brassShortcutOpened",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Brass", "text": "Heard your blast rattle the timbers all the way from the upper cut, Cole. True to my word—the lift bolt is greased and swung wide." },
+        { "speakerId": "Adam", "text": "Did Lu reach the upper ridge yet?" },
+        { "speakerId": "Brass", "text": "Already camped above the Mother Vein with her sharpshooters. Ride that lift—I'll circle the chimney and flank her ridge when the shooting starts." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L2_LiftLocked",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Adam", "text": "The lift lock is jammed tight. Either someone throws the manual release bolt or I'll need a blast detonator from the flooded gallery." }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L3_MeetLu_Spared",
+      "flagToSetWhenFinished": "metLu",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Lu", "text": "Look who climbed out of the dirt—with my own turncoat enforcer trailing his boots like a whipped hound." },
+        { "speakerId": "Brass", "text": "Put the rifle down, Lu! I found your father's ledger below. Wildlock didn't bury him—the fault charges you ordered did!" },
+        { "speakerId": "Lu", "text": "Shut your mouth, Harlan! Ten glowing heart-stones sit in that cart, and if you two want to bury my claim, come pull them out of the fire!" }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L3_MeetLu_TurnedIn",
+      "flagToSetWhenFinished": "metLu",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Lu", "text": "Alone, Cole? My man Harlan broke your rusty jail latch an hour ago—swore he'd sooner vanish into the dunes than face either of us." },
+        { "speakerId": "Adam", "text": "Then it's just you, me, and the truth from your father's shift ledger, Lu. Walk away from the Mother Vein before this canyon comes down on both of us." },
+        { "speakerId": "Lu", "text": "My family bled for this ridge! Hold ten rubies at that cart for thirty seconds if you think Wildlock deserves them—my crew is already closing in!" }
+      ],
+      "choices": []
+    },
+    {
+      "id": "DLG_L3_VeinLocked",
+      "flagToSetWhenFinished": "",
+      "nextDialogueId": "",
+      "lines": [
+        { "speakerId": "Adam", "text": "The Mother Vein is still drawing power through the cart. I have to hold ten rubies through the thirty-second showdown first!" }
+      ],
+      "choices": []
+    }
+  ],
+  "cutscenes": [
+    {
+      "id": "CUT_L1_Intro",
+      "letterbox": true,
+      "isTextCrawl": true,
+      "flagOnFinish": "introSeen",
+      "shots": [
+        {
+          "anchorName": "L1_IntroCrawl1",
+          "speakerId": "",
+          "subtitle": "WILDLOCK — SEVEN YEARS AFTER THE BORDER WARS.\nDeep beneath these red-rock mesas burns a vein of glowing rubies rich enough to buy a territory.",
+          "duration": 4.2
+        },
+        {
+          "anchorName": "L1_IntroCrawl2",
+          "speakerId": "",
+          "subtitle": "Yesterday, a half-burned telegraph reached your saddlebag from Silas Hollis:\n'Lu Vance's gang took the mine. Silver Horseshoe is bleeding dry. Ride home.'",
+          "duration": 4.2
+        },
+        {
+          "anchorName": "L1_IntroFlyover",
+          "speakerId": "Adam",
+          "subtitle": "Silver Horseshoe looks quieter than a graveyard. Better check in with Silas behind the saloon bar.",
+          "duration": 3.8
+        }
+      ]
+    },
+    {
+      "id": "CUT_L1_Outro",
+      "letterbox": true,
+      "isTextCrawl": false,
+      "flagOnFinish": "act1Complete",
+      "shots": [
+        {
+          "anchorName": "L1_OutroGate",
+          "speakerId": "Adam",
+          "subtitle": "The surface rubies are back in Silas's hands—now we cut Lu's operation off at its roots below ground.",
+          "duration": 3.5
+        }
+      ]
+    },
+    {
+      "id": "CUT_L2_CaveIn",
+      "letterbox": true,
+      "isTextCrawl": false,
+      "flagOnFinish": "caveInSeen",
+      "shots": [
+        {
+          "anchorName": "L2_IntroShaft",
+          "speakerId": "Adam",
+          "subtitle": "Cold draft, timber dust, and half the drift blown shut behind me. Light that oil lantern [F] and keep moving.",
+          "duration": 4.0
+        }
+      ]
+    },
+    {
+      "id": "CUT_L2_Outro",
+      "letterbox": true,
+      "isTextCrawl": false,
+      "flagOnFinish": "act2Complete",
+      "shots": [
+        {
+          "anchorName": "L2_OutroLift",
+          "speakerId": "Adam",
+          "subtitle": "Chains are catching—this old foreman's lift climbs straight up to Ruby Ridge.",
+          "duration": 3.4
+        }
+      ]
+    },
+    {
+      "id": "CUT_L3_Arrival",
+      "letterbox": true,
+      "isTextCrawl": false,
+      "flagOnFinish": "arrivedRidge",
+      "shots": [
+        {
+          "anchorName": "L3_IntroVista",
+          "speakerId": "Adam",
+          "subtitle": "Crimson dusk over Ruby Ridge. Lu Vance built her camp right atop the Mother Vein.",
+          "duration": 4.0
+        }
+      ]
+    },
+    {
+      "id": "CUT_L3_Ending",
+      "letterbox": true,
+      "isTextCrawl": true,
+      "flagOnFinish": "endingSeen",
+      "shots": [
+        {
+          "anchorName": "L3_EndVein",
+          "speakerId": "Adam",
+          "subtitle": "The last charge catches. Forty tons of red sandstone thunder down across the shaft, sealing the Mother Vein from the rail syndicate.",
+          "duration": 4.5
+        },
+        {
+          "anchorName": "L3_EndEscape",
+          "speakerId": "Lu",
+          "subtitle": "Through the smoke, Lu Vance vaults the ridge wall—one pulsing ruby heart-stone clutched tight against her coat.",
+          "duration": 4.2
+        },
+        {
+          "anchorName": "L3_EndCliffhanger",
+          "speakerId": "",
+          "subtitle": "WILDLOCK STANDS — FOR NOW.\nThe Mother Vein is buried, but Lu Vance rides east with the living heart-stone.\n\nTO BE CONTINUED…",
+          "duration": 4.5
+        }
+      ]
+    }
+  ]
+}

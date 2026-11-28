@@ -43,6 +43,13 @@ namespace Wildlock
         public GameObject[] characterSkins;
         public int activeSkinIndex;
 
+        [Header("Playable Arena Bounds")]
+        public float minBoundX = -153.5f;
+        public float maxBoundX = -97.5f;
+        public float minBoundZ = -38.5f;
+        public float maxBoundZ = 18.0f;
+        public float minFallY = -12f;
+
         public IWildlockInteractable HoveredInteractable { get; private set; }
 
         private CharacterController _controller;
@@ -116,10 +123,32 @@ namespace Wildlock
         private void Update()
         {
             UpdateCooldowns();
+
+            // Suspend player look, movement, and combat while story dialogue, cutscenes, or UI overlays are active
+            if (Wildlock.Story.StoryInputGate.IsBlocked)
+            {
+                ApplyGravityOnlyWhileBlocked();
+                return;
+            }
+
             HandleCursorLockToggle();
             HandleLookAndMovement();
             ScanForInteractable();
             HandleCombatAndAbilityInputs();
+        }
+
+        private void ApplyGravityOnlyWhileBlocked()
+        {
+            if (_controller == null) return;
+            if (_controller.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
+            _verticalVelocity += gravity * Time.deltaTime;
+            _controller.Move(new Vector3(0f, _verticalVelocity, 0f) * Time.deltaTime);
+            if (_animator != null)
+            {
+                _animator.SetFloat(_animSpeedHash, 0f);
+                _animator.SetBool(_animGroundedHash, _controller.isGrounded);
+                _animator.SetBool(_animFreeFallHash, false);
+            }
         }
 
         private void UpdateCooldowns()
@@ -234,10 +263,10 @@ namespace Wildlock
             Vector3 velocity = moveDirection * targetSpeed + new Vector3(0f, _verticalVelocity, 0f);
             _controller.Move(velocity * Time.deltaTime);
 
-            // Keep player inside the playable Western Town Arena (outer Terrain is non-playable vista)
+            // Keep player inside the playable arena bounds (outer Terrain is non-playable vista)
             Vector3 p = transform.position;
-            float clampedX = Mathf.Clamp(p.x, -153.5f, -97.5f);
-            float clampedZ = Mathf.Clamp(p.z, -38.5f, 18.0f);
+            float clampedX = Mathf.Clamp(p.x, minBoundX, maxBoundX);
+            float clampedZ = Mathf.Clamp(p.z, minBoundZ, maxBoundZ);
             if (Mathf.Abs(clampedX - p.x) > 0.001f || Mathf.Abs(clampedZ - p.z) > 0.001f)
             {
                 _controller.enabled = false;
@@ -246,7 +275,7 @@ namespace Wildlock
             }
 
             // Respawn if somehow below floor
-            if (transform.position.y < -12f)
+            if (transform.position.y < minFallY)
             {
                 RespawnAtBase();
             }
@@ -335,8 +364,8 @@ namespace Wildlock
 
             if (kb == null) return;
 
-            // 'E' Universal Interact
-            if (kb.eKey.wasPressedThisFrame && HoveredInteractable != null)
+            // 'E' Universal Interact (yields to active story NarrativeTrigger prompt when present)
+            if (kb.eKey.wasPressedThisFrame && HoveredInteractable != null && !Wildlock.Story.NarrativeTrigger.HasActivePrompt)
             {
                 HoveredInteractable.Interact(this);
             }

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9764c27a83f4fbe43a8181cefdfbfbe4, type: 3}
+  m_Name: DLG_L3_MeetLu_Spared
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.DialogueData
+  id: DLG_L3_MeetLu_Spared
+  lines:
+  - speaker: {fileID: 11400000, guid: 372f70636493ad14a9ad25c3b6a4a1df, type: 2}
+    text: "Look who climbed out of the dirt\u2014with my own turncoat enforcer trailing
+      his boots like a whipped hound."
+  - speaker: {fileID: 11400000, guid: c89b8575b22713641a81ebd12e6b0818, type: 2}
+    text: "Put the rifle down, Lu! I found your father's ledger below. Wildlock didn't
+      bury him\u2014the fault charges you ordered did!"
+  - speaker: {fileID: 11400000, guid: 372f70636493ad14a9ad25c3b6a4a1df, type: 2}
+    text: Shut your mouth, Harlan! Ten glowing heart-stones sit in that cart, and
+      if you two want to bury my claim, come pull them out of the fire!
+  choices: []
+  flagToSetWhenFinished: metLu
+  nextDialogue: {fileID: 0}

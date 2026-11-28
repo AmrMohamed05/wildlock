@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d59c4d509c50cc47af15a1072626c02, type: 3}
+  m_Name: CUT_L1_Intro
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.CutsceneData
+  id: CUT_L1_Intro
+  shots:
+  - anchorName: L1_IntroCrawl1
+    speaker: {fileID: 0}
+    subtitle: "WILDLOCK \u2014 SEVEN YEARS AFTER THE BORDER WARS.\nDeep beneath these
+      red-rock mesas burns a vein of glowing rubies rich enough to buy a territory."
+    duration: 4.2
+  - anchorName: L1_IntroCrawl2
+    speaker: {fileID: 0}
+    subtitle: 'Yesterday, a half-burned telegraph reached your saddlebag from Silas
+      Hollis:
+
+      ''Lu Vance''s gang took the mine. Silver Horseshoe is bleeding
+      dry. Ride home.'''
+    duration: 4.2
+  - anchorName: L1_IntroFlyover
+    speaker: {fileID: 11400000, guid: 02a5a4be8135a6d47ab59c2c29f1a9c8, type: 2}
+    subtitle: Silver Horseshoe looks quieter than a graveyard. Better check in with
+      Silas behind the saloon bar.
+    duration: 3.8
+  letterbox: 1
+  isTextCrawl: 1
+  flagOnFinish: introSeen

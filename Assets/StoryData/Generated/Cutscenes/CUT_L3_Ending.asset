@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d59c4d509c50cc47af15a1072626c02, type: 3}
+  m_Name: CUT_L3_Ending
+  m_EditorClassIdentifier: Assembly-CSharp::Wildlock.Story.CutsceneData
+  id: CUT_L3_Ending
+  shots:
+  - anchorName: L3_EndVein
+    speaker: {fileID: 11400000, guid: 02a5a4be8135a6d47ab59c2c29f1a9c8, type: 2}
+    subtitle: The last charge catches. Forty tons of red sandstone thunder down across
+      the shaft, sealing the Mother Vein from the rail syndicate.
+    duration: 4.5
+  - anchorName: L3_EndEscape
+    speaker: {fileID: 11400000, guid: 372f70636493ad14a9ad25c3b6a4a1df, type: 2}
+    subtitle: "Through the smoke, Lu Vance vaults the ridge wall\u2014one pulsing
+      ruby heart-stone clutched tight against her coat."
+    duration: 4.2
+  - anchorName: L3_EndCliffhanger
+    speaker: {fileID: 0}
+    subtitle: "WILDLOCK STANDS \u2014 FOR NOW.\nThe Mother Vein is buried, but Lu
+      Vance rides east with the living heart-stone.\n\nTO BE CONTINUED\u2026"
+    duration: 4.5
+  letterbox: 1
+  isTextCrawl: 1
+  flagOnFinish: endingSeen

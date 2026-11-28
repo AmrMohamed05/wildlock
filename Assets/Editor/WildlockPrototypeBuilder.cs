@@ -903,7 +903,7 @@ namespace Wildlock.Editor
             return inst;
         }
 
-        private static void ConfigureGuardCharacter(GameObject inst)
+        internal static void ConfigureGuardCharacter(GameObject inst)
         {
             Material body01 = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnityTechnologies/Adam Character Pack/Guard/Materials/Guard_Body_01.mat");
             Material body02 = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnityTechnologies/Adam Character Pack/Guard/Materials/Guard_Body_02.mat");
@@ -946,7 +946,7 @@ namespace Wildlock.Editor
             }
         }
 
-        private static void ConfigureLuCharacter(GameObject inst)
+        internal static void ConfigureLuCharacter(GameObject inst)
         {
             Material headMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnityTechnologies/Adam Character Pack/Lu/Materials/Lieutenant_Head.mat");
             Material bodyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnityTechnologies/Adam Character Pack/Lu/Materials/Lieutenant_body.mat");

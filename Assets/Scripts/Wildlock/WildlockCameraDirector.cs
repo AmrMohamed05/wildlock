@@ -123,6 +123,7 @@ namespace Wildlock
 
         private void Update()
         {
+            if (Wildlock.Story.StoryInputGate.IsBlocked) return;
             HandleCameraInput();
             UpdateThirdPersonAimZoom();
         }
