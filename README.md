@@ -1,9 +1,12 @@
-# Wildlock — 2v2 Wild West Hero Arena Shooter (Gem Grab)
+# Wildlock: The Ruby Vein — Frontier Story Campaign & 2v2 Hero Arena
 
-**Developer:** Amr Mohamed Salah (58-12817)  
-**Course:** Video Game Design (Assignment 2)  
-**Engine:** Unity 6 (`6000.3.24f1`) — Universal Render Pipeline (URP) & Cinemachine 3  
-**Gameplay Video:** [Watch on Google Drive](https://drive.google.com/file/d/12bxyqW55NgxTU67W8LMiNBLiAcNZR6_l/view?usp=sharing)  
+**Developer:** Amr Mohamed Salah Abdelhalim (`58-12817`)  
+**Course:** DMET 909 — Video Game Design (German University in Cairo)  
+**Engine:** Unity 6 (`6000.3.24f1`) — Universal Render Pipeline (URP), Cinemachine 3, Input System, TextMeshPro  
+**GitHub Repository:** [https://github.com/AmrMohamed05/wildlock](https://github.com/AmrMohamed05/wildlock)  
+**Assignment 3 Story Campaign Video:** [Watch on Google Drive](https://drive.google.com/file/d/15zDGjGnHD9iQaRAZ7nJvnbykpivAYjnz/view?usp=sharing)  
+**Assignment 3 Game Design Document (PDF):** [`Abdelhalim_Amr_GDD.pdf`](Abdelhalim_Amr_GDD.pdf)  
+**Assignment 2 Arena Prototype Video:** [Watch on Google Drive](https://drive.google.com/file/d/12bxyqW55NgxTU67W8LMiNBLiAcNZR6_l/view?usp=sharing)  
 
 ---
 

@@ -56,7 +56,7 @@
         \textbf{Submission Date} & November 29, 2026 \\
         \textbf{Game Engine} & Unity 6 (\texttt{6000.3.24f1}), URP, Cinemachine 3, TextMeshPro \\
         \textbf{GitHub Repository} & \url{https://github.com/AmrMohamed05/wildlock} \\
-        \textbf{Gameplay Video} & \textbf{\texttt{[VIDEO LINK --- INSERT RECORDED DRIVE/YOUTUBE URL HERE]}} \\
+        \textbf{Gameplay Video} & \url{https://drive.google.com/file/d/15zDGjGnHD9iQaRAZ7nJvnbykpivAYjnz/view?usp=sharing} \\
         \bottomrule
     \end{tabular}
     \end{singlespace}
@@ -174,17 +174,26 @@ Wildlock follows a tight classical \textbf{Three-Act branching structure} mapped
 \toprule
 \textbf{Level Scene} & \textbf{Visual \& Audio Tone} & \textbf{Environmental Storytelling (No-Text \& Props)} & \textbf{Unique Story-Tied Mechanics} \\
 \midrule
-\texttt{Level1\_Silver} \texttt{Horseshoe} & High-noon heat (\texttt{timeOfDay = 0.34}), spatial honky-tonk saloon piano, dry canyon wind. & Fresh dirt grave mound \& timber cross behind general store; smashed supply wagon beside central cart; sheriff alarm beacon glowing red. & Town street reclamation using Six-Shooter \& crates; 5-ruby collection threshold automatically bridged to \texttt{gemsRecovered}; gated Mine Road Exit. \\
+\texttt{Level1\_Silver} \texttt{Horseshoe} & High-noon heat (\texttt{timeOfDay = 0.34}), spatial honky-tonk saloon piano, dry canyon wind \& drifting dust motes. & Enclosed furnished Silver Horseshoe Saloon interior with swinging batwing doors; smashed supply wagon \& unsent foreman letter; Lu Vance bounty signboard; frontier water tower \& general store. & Seamless doorway fade into Saloon; town street reclamation using Six-Shooter \& crates; 5-ruby collection threshold bridged to \texttt{gemsRecovered}; gated Mine Road Exit. \\
 \addlinespace
-\texttt{Level2\_HollowMine} & Pitch-dark subterranean tunnels (\texttt{forceDarkCaveMode}), fog \texttt{0.026}, hollow cave water drips. & Empty miner's canary cage at shaft mouth; four tally marks etched on drift timber; snapped support beam; flooding pool in west gallery. & Lantern toggle (\texttt{[F]}) survival navigation; nitro dynamite pickup (\texttt{ITEM\_Dynamite}) clearing physical \texttt{RubbleBlockade}; choice-gated east vs.\ west route. \\
+\texttt{Level2\_HollowMine} & Dark subterranean tunnels (\texttt{forceDarkCaveMode}), fog \texttt{0.022}, flickering wall lanterns, cave spores \& water drips. & Miner's pickaxe, shovel, spiderwebs \& yellow helmet beside shift ledger crate; timber drift rails \& minecarts; rockfall debris blockade sealing central cavern. & Lantern toggle (\texttt{[F]}) survival navigation; blasting bundle pickup (\texttt{ITEM\_Dynamite}) clearing physical \texttt{RubbleBlockade}; Syndicate Tunnel Guard patrol; choice-gated North Drift vs.\ South Gallery route. \\
 \addlinespace
-\texttt{Level3\_RubyRidge} & Crimson sunset twilight (\texttt{timeOfDay = 0.56}), red fog \texttt{0.007}, intense western score & Disassembled urban structures replaced by scorched open ridge; stolen ruby crates beside campfire table; ally Guard unit spawned iff \texttt{spareBrass}. & Branched \texttt{ZoneEnter} boss parley; full 10-ruby, 30-second Gem Grab countdown (\texttt{gemsHeld}); finale vein detonation cutscene. \\
+\texttt{Level3\_RubyRidge} & Crimson sunset twilight (\texttt{Sky\_CrimsonSunset}), red fog \texttt{0.007}, rising embers \& western score. & Fortified Syndicate tepee camp, covered wagons, East watchtower \& gallows; giant glowing ruby clusters crowning the Mother Vein portal; Ally Brass spawned iff \texttt{spareBrass}. & Branched \texttt{ZoneEnter} boss parley; Lu Vance (\texttt{850 HP}) enraged quick-draw phase; full 10-ruby Showdown countdown (\texttt{gemsHeld}); finale Mother Vein detonation cutscene. \\
 \bottomrule
 \end{tabularx}
 \end{singlespace}
 \caption{Narrative design, environmental clues, and gameplay integration across the three chapters.}
 \label{tab:levels}
 \end{table}
+
+\subsection{Chapter I: Silver Horseshoe (\texttt{Level1\_SilverHorseshoe.unity})}
+Chapter I establishes Wildlock's fragile frontier economy and introduces Adam's core mechanical loop inside an occupied main street. Stepping out of the opening flyover onto baked desert soil, the player is guided by the HUD compass and spatial honky-tonk piano toward the two-story Silver Horseshoe Saloon. Crossing the wooden porch triggers a seamless screen-fade transition into an enclosed, raftered saloon interior where crippled proprietor Silas Hollis tends the east bar. Outside, environmental storytelling reveals the raid's human cost before a single optional note is opened: a blasted supply wagon spills splintered crates near the central mine tracks, an unsent letter from Old Foreman Vance rests beside a discarded lantern, and Lu Vance's territorial bounty notice hangs on the town signboard. Reclaiming five stolen rubies from outlaw pickets and supply crates bridges arena combat directly into narrative state (\texttt{gemsRecovered}), unlocking a tense moral standoff with ``Brass'' Harlan behind the eastern stables that determines whether Adam enters the mines with an underground ally (\texttt{spareBrass}) or under jailhouse law (\texttt{turnedInBrass}).
+
+\subsection{Chapter II: The Hollow Mine (\texttt{Level2\_HollowMine.unity})}
+Chapter II shifts tone from sun-bleached western street action to claustrophobic subterranean investigation inside modular timber drifts and cavern galleries. Immediately upon entry, a rigged charge collapses the entrance shaft behind Adam (\texttt{caveInSeen}), extinguishing daylight and compelling the player to rely on the personal oil lantern (\texttt{[F]}) alongside flickering wall lamps and drifting cave spores. Visual clues along the west drift---abandoned pickaxes, shovels, cobwebbed support beams, and a yellow miner's helmet resting atop Foreman Vance's leather shift ledger---wordlessly reconstruct the six-month-old disaster before the ledger itself exposes Lu's double-charge order (\texttt{foundForemanJournal}). Gameplay mechanics reinforce narrative progression step by step: Adam must scavenge a miner's blasting bundle (\texttt{hasDynamite}) to physically detonate the rockfall sealing the central cavern (\texttt{rubbleCleared}), fight past a patrolling Syndicate Tunnel Guard, and navigate the physical consequence of Chapter I's choice---either meeting Brass at the north drift shortcut (\texttt{brassShortcutOpened}) or braving the south rail gallery to recover an emergency detonator and Brass's broken handcuff note (\texttt{hasDetonator}) to unbolt the shaft lift cage.
+
+\subsection{Chapter III: Showdown at Ruby Ridge (\texttt{Level3\_RubyRidge.unity})}
+Chapter III delivers the dramatic and mechanical climax high above the canyon floor beneath a crimson twilight skybox and rising ember particles. Urban town storefronts give way to a fortified Syndicate ridge camp of canvas tepees, covered wagons, an eastern sniper watchtower, and giant phosphorescent ruby clusters crowning the exposed Mother Vein portal. Inspecting the camp table uncovers Lu's signed rail-syndicate buyout contract (\texttt{foundLuLedger}), completing the mystery arc just before crossing the ridge triggers a choice-sensitive \texttt{ZoneEnter} confrontation with Lu Vance (\texttt{metLu})---flanked by an armed Brass Harlan if spared, or facing Lu's mockery alone if turned in. The campaign culminates by repurposing Wildlock's signature Gem Grab mode as narrative resolution: Adam must battle Lu Vance (\texttt{850 HP}, complete with a sub-50\% HP enraged quick-draw phase) and ridge snipers to secure ten rubies and hold them through the countdown (\texttt{gemsHeld}), unlocking the final blasting plunger on the central mine cart to seal the Mother Vein forever while Lu escapes into the dusk with one burning stone.
 
 % ==============================================================================
 % SECTION 5: UI DESIGN CONCEPT
@@ -207,7 +216,7 @@ Dialogue Box (\texttt{DialogueView}) & Speaker name color-coded per character, 3
 \addlinespace
 Objective Tracker (\texttt{ObjectiveView}) & Active primary goals (white) and optional clues (gold), live \texttt{\{gems\}/5} and \texttt{\{gems\}/10} counters, newly updated toast alerts. & Updates immediately on \texttt{StoryStateManager.OnFlagSet} without cluttering the viewport, acting as Adam's mental tactical checklist. \\
 \addlinespace
-Frontier HUD (\texttt{HUDView}) & Current chapter subtitle banner, HP bar, ruby counter, dynamite count, oil lantern status badge (\texttt{ON/OFF}). & Links mechanical resources (health, rubies, lantern fuel/toggle) directly to chapter danger---highlighting lantern OFF state in dark shafts. \\
+Frontier HUD \& Compass (\texttt{HUDView}) & Cardinal compass \& live objective waypoint distance (\texttt{m}), HP bar, ruby counter, revolver ammo, lantern badge (\texttt{ON/OFF}), dynamic crosshair \& hitmarker. & Links mechanical resources and spatial navigation directly to active story beats while hiding reticles cleanly during cutscenes and dialogues. \\
 \addlinespace
 Inventory (\texttt{InventoryView}, \texttt{[I]}) & Story items (\texttt{ForemanLetter}, \texttt{ShiftLedger}, \texttt{Dynamite}, \texttt{Detonator}) with multi-sentence archival lore captions. & Makes physical pickups linger as readable narrative artifacts instead of transient "+1 item" score ticks. \\
 \addlinespace
@@ -360,7 +369,7 @@ All narrative strings reside outside C\# source code inside a single declarative
 % ==============================================================================
 \section{Story in the Prototype}
 
-Table~\ref{tab:timestamps} maps every implemented story beat to its gameplay trigger and video walkthrough verification slot. Before recording, \texttt{Assignment3Validator.cs} verified zero compiler errors, all 12 dialogue assets, and graph reachability from Main Menu through both branching routes and 50 randomized out-of-order exploration permutations (documented in \texttt{docs/selftest\_report.md}).
+Table~\ref{tab:timestamps} maps every implemented story beat to its gameplay trigger and exact timestamp in the recorded campaign walkthrough (\url{https://drive.google.com/file/d/15zDGjGnHD9iQaRAZ7nJvnbykpivAYjnz/view?usp=sharing}, total duration \texttt{04:30}, recorded on the \texttt{turnedInBrass} branch). Before recording, \texttt{Assignment3Validator.cs} verified zero compiler errors, all 12 dialogue assets, and graph reachability from Main Menu through both branching routes and 50 randomized out-of-order exploration permutations (documented in \texttt{docs/selftest\_report.md}).
 
 \begin{singlespace}
 \small
@@ -373,21 +382,21 @@ Table~\ref{tab:timestamps} maps every implemented story beat to its gameplay tri
 \textbf{Beat} & \textbf{Prototype Scene \& Asset} & \textbf{Observed Runtime Event} & \textbf{Video Timestamp} \\
 \midrule
 \endhead
-Menu & \texttt{MainMenu.unity} & Launch screen, Level Select lock state, click Start & \texttt{[TIMESTAMP]} \\
-B1 & \texttt{Level1\_SilverHorseshoe} (\texttt{CUT\_L1\_Intro}) & Letterbox opening text crawl \& camera flyover & \texttt{[TIMESTAMP]} \\
-B2 & \texttt{Trigger\_MeetSilas} & Bar interaction, Silas dialogue (\texttt{metSilas}) & \texttt{[TIMESTAMP]} \\
-B3--B4 & \texttt{WantedPoster} / \texttt{ForemanLetter} & Document reader overlay + Codex/Inventory updates & \texttt{[TIMESTAMP]} \\
-B5 & \texttt{LevelStoryDirector} (L1) & Collecting 5th town ruby sets \texttt{gemsRecovered} & \texttt{[TIMESTAMP]} \\
-B6 & \texttt{NPC\_BrassHarlan\_L1} & Moral choice: Spare vs.\ Turn In Brass Harlan & \texttt{[TIMESTAMP]} \\
-B7 & \texttt{Trigger\_MineRoadGate} & Outro cutscene $\rightarrow$ async \texttt{LoadingScreen} recap & \texttt{[TIMESTAMP]} \\
-B8--B11 & \texttt{Level2\_HollowMine} & Cave-in, \texttt{[F]} lantern, ledger, dynamite \& blast & \texttt{[TIMESTAMP]} \\
-B12a/b & \texttt{NPC\_BrassHarlan\_L2} / \texttt{Detonator} & Branched lift unlock (shortcut vs.\ flooded note) & \texttt{[TIMESTAMP]} \\
-B13 & \texttt{Trigger\_ShaftLift} & Ascent cutscene $\rightarrow$ branch-aware loading recap & \texttt{[TIMESTAMP]} \\
-B14--B16 & \texttt{Level3\_RubyRidge} & Sunset arrival, ledger clue, Ally/Solo Lu dialogue & \texttt{[TIMESTAMP]} \\
-B17 & \texttt{LevelStoryDirector} (L3) & Hold 10 rubies for 30s countdown (\texttt{gemsHeld}) & \texttt{[TIMESTAMP]} \\
-B18 & \texttt{Trigger\_SealMotherVein} & Sealing blast, Lu escape cliffhanger, Menu Epilogue & \texttt{[TIMESTAMP]} \\
+Menu & \texttt{MainMenu.unity} & Sunset 3D diorama launch screen, click Start Story $\rightarrow$ Chapter I recap & \texttt{00:00 -- 00:11} \\
+B1 & \texttt{Level1\_SilverHorseshoe} (\texttt{CUT\_L1\_Intro}) & Letterbox opening text crawl \& town camera flyover (\texttt{introSeen}) & \texttt{00:12 -- 00:25} \\
+B2 & \texttt{Trigger\_MeetSilas} & Enter enclosed Saloon, bar parley with Silas Hollis (\texttt{metSilas}), exit doors & \texttt{00:27 -- 00:54} \\
+B5 & \texttt{LevelStoryDirector} (L1) & Reclaiming 5 stolen town rubies across Main Street sets \texttt{gemsRecovered} & \texttt{00:55 -- 01:10} \\
+B6 & \texttt{NPC\_BrassHarlan\_L1} & Moral choice behind stables: Turn In Brass Harlan (\texttt{turnedInBrass}) & \texttt{01:11 -- 01:26} \\
+B7 & \texttt{Trigger\_MineRoadGate} & Mine Road Gate cutscene (\texttt{CUT\_L1\_Outro}) $\rightarrow$ async \texttt{LoadingScreen} & \texttt{01:27 -- 01:37} \\
+B8--B9 & \texttt{Level2\_HollowMine} & Cave-in intro (\texttt{caveInSeen}), \texttt{[F]} lantern, Read Mine Shift Ledger (\texttt{B9}) & \texttt{01:38 -- 01:50} \\
+B10--B11 & \texttt{DynamitePickup} / \texttt{BlastRubble} & Collect Blasting Bundle (\texttt{hasDynamite}) \& detonate rockfall blockade & \texttt{01:51 -- 01:57} \\
+B12b & \texttt{Trigger\_Detonator} (\texttt{turnedInBrass}) & Fight Syndicate Tunnel Guard; recover Detonator \& jailbreak note (\texttt{JRN\_EmptyCell}) & \texttt{01:58 -- 02:27} \\
+B13 & \texttt{Trigger\_ShaftLift} & Ascend Mine Shaft Lift (\texttt{CUT\_L2\_Outro}) $\rightarrow$ branch-aware loading recap & \texttt{02:28 -- 02:37} \\
+B14--B16b & \texttt{Level3\_RubyRidge} & Crimson sunset arrival (\texttt{arrivedRidge}) \& solo parley with Lu Vance (\texttt{metLu}) & \texttt{02:38 -- 02:58} \\
+B17 & \texttt{LevelStoryDirector} (L3) & Battle Lu Vance (\texttt{850 HP}) \& snipers; hold 10 rubies through countdown (\texttt{gemsHeld}) & \texttt{02:59 -- 03:59} \\
+B18 & \texttt{Trigger\_SealMotherVein} & Ignite Mother Vein charges (\texttt{CUT\_L3\_Ending}), cliffhanger \& Menu Epilogue & \texttt{04:00 -- 04:30} \\
 \bottomrule
-\caption{Prototype walkthrough verification checklist with recording \texttt{[TIMESTAMP]} slots.}
+\caption{Recorded walkthrough verification log (\texttt{04:30} total runtime; optional clues B3, B4, B15 and Branch A \texttt{spareBrass} verified via \texttt{Assignment3Validator.cs} and live screenshots).}
 \label{tab:timestamps}
 \end{longtable}
 \end{singlespace}
